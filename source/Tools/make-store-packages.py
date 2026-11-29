@@ -5,8 +5,10 @@ import json, os, re, shutil, subprocess, sys, tarfile
 here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(here)
 H = os.path.expanduser
 out = os.path.join(root, "Store"); work = os.path.join(sys.argv[1], "pkg")
-for d in (out, work):
-    shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+shutil.rmtree(work, ignore_errors=True); os.makedirs(work); os.makedirs(out, exist_ok=True)
+for f in os.listdir(out):                       # clear old packages, but keep Store/pictures
+    if f != "pictures":
+        x = os.path.join(out, f); shutil.rmtree(x) if os.path.isdir(x) else os.remove(x)
 run = lambda script, dst, *a: subprocess.run([sys.executable, os.path.join(here, script), *a, dst], check=True)
 W = lambda *p: os.path.join(work, *p)
 def write(path, text):
