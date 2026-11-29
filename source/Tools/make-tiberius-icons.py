@@ -233,6 +233,10 @@ def main(gdir, dst):
     table["status"] = {n: pick(n, STATUS) for n in breeze_names("status", True)}
     table["actions"] = {n: pick(n, ACTIONS) for n in breeze_names("actions", True)}
     table["categories"]["applications-electronics"] = "memory"
+    # Breeze keeps these under actions/, but Dolphin's Places panel ("Recent", "Tags") and
+    # the Start menu's History / Frequently Used tabs show them as place icons
+    table["places"].update({"document-open-recent": "history", "folder-open-recent": "schedule",
+                            "tag": "sell", "view-history": "history", "clock": "schedule"})
     for c in ("preferences", "actions", "devices"):
         table["status"].update({n: pick(n, STATUS) for n in breeze_names(c, True)
                                 if re.search(r"brightness|night-light|redshift|^notifications?($|-)", n)})

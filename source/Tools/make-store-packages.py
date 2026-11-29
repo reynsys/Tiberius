@@ -41,7 +41,7 @@ shutil.copy(os.path.join(root, "Wallpapers/tiberius-hud.webm"), os.path.join(out
 g = W("org.tiberius.desktop")
 write(os.path.join(g, "metadata.json"), json.dumps({"KPackageStructure": "Plasma/LookAndFeel", "X-Plasma-APIVersion": "2",
     "KPlugin": {"Id": "org.tiberius.desktop", "Name": "Tiberius", "Description": "Sci-fi HUD desktop in teal and orange",
-                "Authors": [{"Name": "Rey Osman"}], "License": "GPL-3.0-or-later", "Version": "0.1", "Category": ""}}, indent=4))
+                "Authors": [{"Name": "Rey Osman"}], "License": "GPL-3.0-or-later", "Version": "1.2", "Category": ""}}, indent=4))
 write(os.path.join(g, "contents/defaults"), """[kdeglobals][KDE]
 widgetStyle=kvantum
 

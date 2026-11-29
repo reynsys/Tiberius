@@ -1,7 +1,8 @@
 # Tiberius
 
-I've been a Linux user for quite a while and have always been a KDE fan. I wanted my desktop to feel
-like the bridge of a starship, and Tiberius is the result: a sci-fi HUD theme for KDE Plasma 6 in teal and orange.
+Tiberius is a sci-fi HUD theme for KDE Plasma 6 in teal and orange that makes your desktop feel like the bridge
+of a starship. It includes a moving HUD wallpaper, cut-corner windows, a matching panel, Start menu and popups,
+HUD icons and cursors, a Kvantum app style, and an orange clock and keyboard layout indicator.
 
 Yet another DAMN Project.
 
@@ -71,6 +72,8 @@ Click **Watch > Custom > Releases** at the top of this page to get an email when
 
 ### Changes
 
+- **1.2** HUD icons for Recent Files, Recent Locations and Tags in Dolphin and file dialogs, and for
+  History and Frequently Used in the Start menu.
 - **1.1** HUD notification bell (normal, new, do not disturb), HUD expand arrow in the system tray,
   and HUD tray icons for low battery, power profiles, flight mode, touchpad, camera and microphone in use.
 - **1.0** First release.
