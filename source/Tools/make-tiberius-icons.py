@@ -145,15 +145,34 @@ STATUS = [
     (r"", None),
 ]
 
-# only these few action icons (Start menu tabs and power buttons) get the HUD look;
+# action icons that get the HUD look: Start menu tabs, power buttons and Dolphin's menus;
 # the rest of the toolbar icons stay Breeze for now
 ACTIONS = [
     (r"^system-suspend|^system-hibernate", "bedtime"), (r"^system-reboot", "restart_alt"),
     (r"^system-shutdown", "power_settings_new"), (r"^system-log-out", "logout"),
     (r"^system-lock-screen", "lock"), (r"^system-switch-user", "switch_account"),
     (r"^bookmarks$|^bookmarks-symbolic|^favorite", "star"), (r"^help-about|^help-contents", "help"),
-    (r"^compass", "explore"), (r"", None),
-]
+    (r"^compass", "explore"),
+] + [(rf"^{re.escape(n)}(-symbolic)?$", g) for n, g in (
+    # Dolphin's right-click menu (and its View / Sort / Trash menus), 1.3
+    ("edit-cut", "content_cut"), ("edit-copy", "content_copy"), ("edit-paste", "content_paste"),
+    ("edit-copy-path", "link"), ("edit-duplicate", "file_copy"), ("edit-rename", "edit"),
+    ("edit-delete", "delete_forever"), ("edit-move", "drive_file_move"),
+    ("edit-select-all", "select_all"), ("edit-select-none", "deselect"), ("edit-select-invert", "flip"),
+    ("edit-undo", "undo"), ("edit-redo", "redo"), ("edit-reset", "restore_from_trash"),
+    ("trash-empty", "delete_sweep"), ("document-new", "note_add"), ("folder-new", "create_new_folder"),
+    ("document-open", "file_open"), ("document-open-folder", "folder_open"),
+    ("document-properties", "info"), ("document-share", "share"),
+    ("window-new", "open_in_new"), ("tab-new", "tab"), ("view-split-left-right", "vertical_split"),
+    ("bookmark-new", "bookmark_add"), ("archive-insert", "folder_zip"), ("archive-extract", "unarchive"),
+    ("activities", "workspaces"), ("view-hidden", "visibility_off"), ("view-visible", "visibility"),
+    ("view-list-icons", "grid_view"), ("view-list-details", "view_list"), ("view-list-tree", "account_tree"),
+    ("view-sort", "sort"), ("view-group", "category"), ("view-preview", "preview"),
+    ("view-refresh", "refresh"), ("media-eject", "eject"),
+    ("list-add", "add"), ("system-run", "open_in_new"), ("view-choose", "dashboard"),
+    ("view-more", "more_vert"), ("overflow-menu", "more_vert"), ("view-more-horizontal", "more_horiz"),
+    ("view-sort-ascending", "sort"), ("view-sort-descending", "sort"),
+)] + [(r"", None)]
 
 # folders keep a folder outline; the place's own glyph becomes a small emblem
 FOLDERISH = r"^folder|^user-(home|desktop)|^stock_folder|^desktop$|^favorites$|^library-music"

@@ -20,6 +20,8 @@ There is a short [video](media/tiberius-desktop.mp4) too, to see the wallpaper m
   and couldn't tell which one was which
 - Cursors
 - Clock with a calendar, and a keyboard layout indicator
+- Splash screen: the HUD powers up while Plasma starts
+- Login screen in the Tiberius colours, icons and wallpaper (optional, see below)
 
 ![Start menu](media/tiberius-1-start-menu.png)
 
@@ -58,6 +60,18 @@ see [INSTRUCTIONS.txt](INSTRUCTIONS.txt).
 
 Don't like it? `bash install.sh --uninstall` puts your old settings back.
 
+### Login screen (optional)
+
+The login screen runs as its own system user, so it can only use themes installed for the whole
+computer. To use Tiberius there too, run
+
+    bash install.sh --login-screen
+
+It asks for your password and copies the Tiberius style, icons, cursors, colours, wallpaper and font to
+`/usr/share`. Then open System Settings > Login Screen, pick the Tiberius wallpaper, click
+**Apply Plasma Settings…** and **Apply**. Tested with Plasma Login Manager on Fedora; the layout of the
+login screen itself can't be changed by a theme. To undo: `bash install.sh --login-screen remove`.
+
 ## Updating
 
 There is no automatic update. When a new version comes out:
@@ -72,6 +86,8 @@ Click **Watch > Custom > Releases** at the top of this page to get an email when
 
 ### Changes
 
+- **1.3** Tiberius splash screen, optional Tiberius login screen (`install.sh --login-screen`),
+  and HUD icons in Dolphin's right-click menu (cut, copy, paste, rename, delete, new, compress, properties, view and sort).
 - **1.2** HUD icons for Recent Files, Recent Locations and Tags in Dolphin and file dialogs, and for
   History and Frequently Used in the Start menu.
 - **1.1** HUD notification bell (normal, new, do not disturb), HUD expand arrow in the system tray,

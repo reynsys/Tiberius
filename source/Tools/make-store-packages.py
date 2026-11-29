@@ -63,6 +63,7 @@ cursorTheme=Tiberius-cursors
 library=org.kde.kwin.aurorae.v2
 theme=__aurorae__svg__Tiberius
 """)
+subprocess.run([sys.executable, os.path.join(here, "make-tiberius-splash.py"), g], check=True, stdout=subprocess.DEVNULL)  # splash screen
 prev = os.path.join(sys.argv[1], "store-preview.png")
 if os.path.exists(prev):
     os.makedirs(os.path.join(g, "contents/previews"))

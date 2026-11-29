@@ -21,6 +21,10 @@ INSTALL
     - Menu:     right-click the Start button > Configure > click the icon > Choose,
                 search "tiberius-logo".
     - Panel:    46 pixels high and floating looks best (right-click > Show Panel Configuration).
+    - Login screen: in the same terminal type   bash install.sh --login-screen
+                (asks for your password). Then System Settings > Login Screen:
+                pick the Tiberius wallpaper, click "Apply Plasma Settings...", then Apply.
+                To undo:   bash install.sh --login-screen remove
 
 UPDATE TO A NEWER VERSION
     Download the newest Tiberius-theme.zip (KDE Store page or github.com/reynsys/Tiberius),
@@ -31,7 +35,8 @@ GO BACK
     Your settings from before are restored. Log out and back in.
 
 GOOD TO KNOW
-    - Nothing is installed system-wide; no password is needed for the theme itself.
+    - Nothing is installed system-wide (except with --login-screen); no password is
+      needed for the theme itself.
     - Firefox, VSCode and some other apps draw their own windows and keep their look.
     - Still picture instead of the moving one? The installer tells you at the end.
       Install the multimedia package from step 1 and run  bash install.sh  again.

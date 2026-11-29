@@ -2,6 +2,7 @@
 # TIBERIUS theme installer for KDE Plasma 6. Installs for your user only: no password needed.
 #   ./install.sh             install and switch the theme on
 #   ./install.sh --uninstall switch back to your old settings and remove the theme
+#   ./install.sh --login-screen   also use Tiberius on the login screen (asks for your password)
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
 [ "$(id -u)" = 0 ] && { echo "Please run this as your normal user, not as root."; exit 1; }
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"; CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -24,6 +25,40 @@ set_picture() {
         d.currentConfigGroup=['Wallpaper','org.kde.image','General'];
         d.writeConfig('Image', '$1' ? 'file://$1' : '');});" >/dev/null
 }
+
+# Login screen: the login screen runs as its own system user and only sees themes installed for
+# the whole computer, so this copies the Tiberius parts to /usr/share (asks for your password).
+SYS_PARTS="/usr/share/plasma/desktoptheme/Tiberius /usr/share/icons/Tiberius /usr/share/icons/Tiberius-cursors"
+SYS_PARTS="$SYS_PARTS /usr/share/color-schemes/Tiberius.colors /usr/share/wallpapers/Tiberius /usr/share/fonts/tiberius"
+if [ "$1" = "--login-screen" ]; then
+    if [ "$2" = remove ]; then
+        echo "Removing the Tiberius copies for the login screen (needs your password)..."
+        sudo rm -rf $SYS_PARTS && echo "Done. In System Settings > Login Screen, pick another wallpaper and click Apply Plasma Settings."
+        exit 0
+    fi
+    echo "Copying Tiberius for the login screen (needs your password)..."
+    T=$(mktemp -d) || exit 1
+    for p in icons cursors plasma-style; do mkdir "$T/$p"; tar xzf "files/Tiberius-$p.tar.gz" -C "$T/$p" || exit 1; done
+    tar xzf files/Tiberius-global-theme.tar.gz -C "$T" org.tiberius.desktop/contents/splash/fonts || exit 1
+    sudo sh -c "set -e
+        mkdir -p /usr/share/plasma/desktoptheme /usr/share/icons /usr/share/color-schemes /usr/share/wallpapers/Tiberius/contents/images /usr/share/fonts/tiberius
+        rm -rf /usr/share/plasma/desktoptheme/Tiberius /usr/share/icons/Tiberius /usr/share/icons/Tiberius-cursors
+        cp -r '$T/icons/Tiberius' '$T/cursors/Tiberius-cursors' /usr/share/icons/
+        cp -r '$T/plasma-style/Tiberius' /usr/share/plasma/desktoptheme/
+        cp files/Tiberius.colors /usr/share/color-schemes/
+        cp files/Tiberius-wallpaper.png /usr/share/wallpapers/Tiberius/contents/images/1920x1200.png
+        printf '{\"KPlugin\":{\"Id\":\"Tiberius\",\"Name\":\"Tiberius\",\"Authors\":[{\"Name\":\"Rey Osman\"}],\"License\":\"GPL-3.0-or-later\"}}\n' > /usr/share/wallpapers/Tiberius/metadata.json
+        cp '$T/org.tiberius.desktop/contents/splash/fonts/'* /usr/share/fonts/tiberius/
+        chmod -R a+rX $SYS_PARTS" || { rm -rf "$T"; echo "Nothing was changed."; exit 1; }
+    rm -rf "$T"; fc-cache -f >/dev/null 2>&1
+    echo
+    echo "Done. Now open System Settings > Login Screen and:"
+    echo "  1. Click Configure Appearance... (top right) and pick the Tiberius wallpaper."
+    echo "  2. Click Apply Plasma Settings... (top right) so it uses the Tiberius colours, cursor and style."
+    echo "  3. Click Apply. You will see it the next time you log out."
+    echo "To undo: bash install.sh --login-screen remove"
+    exit 0
+fi
 
 if [ "$1" = "--uninstall" ]; then
     echo "Restoring your old settings..."
