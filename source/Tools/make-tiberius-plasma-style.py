@@ -283,8 +283,32 @@ def panel(path):
     W, H = 2 * cx + M, 2 * cy + M
     shapes = frame_shapes(f, W, H) + corner_motif(W, H, k, 38, cy)
     pts, _ = cut_polygon(W, H, f["cuts"])
-    nine("", shapes, cx, cy)
-    nine("mask-", [(pts, "#000", 1)], cx, cy)
+    flip = lambda poly: [(y, x) for x, y in poly]
+
+    def both_masks(prefix, poly, a, b):          # Plasma versions differ: "south-mask-" or "mask-south-"
+        nine(prefix + "mask-", [(poly, "#000", 1)], a, b)
+        if prefix:
+            nine("mask-" + prefix, [(poly, "#000", 1)], a, b)
+
+    # Bottom / top panels: the full corner art (1.4: named, so the unnamed fallback can stay small).
+    for side, edge, far in (("south-", "bottom", "top"), ("north-", "top", "bottom")):
+        nine(side, shapes, cx, cy)
+        both_masks(side, pts, cx, cy)
+        sh.hints(side, {far: 4, edge: 2, "left": 12, "right": 20})
+    # Side panels: the same drawing mirrored across the diagonal, so the corners fit a narrow vertical
+    # panel and the cut corners stay top-left / bottom-right with the orange accent bottom-right.
+    for side, edge, far in (("west-", "left", "right"), ("east-", "right", "left")):
+        nine(side, [(flip(p), c, o) for p, c, o in shapes], cy, cx)
+        both_masks(side, flip(pts), cy, cx)
+        sh.hints(side, {edge: 2, far: 4, "top": 12, "bottom": 20})
+    # Unnamed fallback: small corners both ways. Plasma measures a panel with it at startup before it
+    # picks the side version; big corners here would force every panel to at least 2 x 64 px.
+    c = cy
+    Wc = 2 * c + M
+    small = frame_shapes(f, Wc, Wc) + corner_motif(Wc, Wc, k, c, c)
+    spts, _ = cut_polygon(Wc, Wc, f["cuts"])
+    nine("", small, c, c)
+    both_masks("", spts, c, c)
     sh.hints("", {"top": 4, "bottom": 2, "left": 12, "right": 20})
     sh.hints("thick-", {"top": 6, "bottom": 6, "left": 12, "right": 20})
     sh.shadow(10, 0.35)
@@ -370,7 +394,7 @@ def metadata(dst):
             "Id": "Tiberius",
             "License": "GPL-3.0-or-later",
             "Name": "Tiberius",
-            "Version": "0.1",
+            "Version": "1.1",
         },
         "X-Plasma-API": "5.0",
     }

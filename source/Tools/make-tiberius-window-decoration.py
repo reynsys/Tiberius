@@ -247,14 +247,14 @@ def main(dst):
         button(os.path.join(dst, n + ".svg"), n)
     with open(os.path.join(dst, os.path.basename(dst.rstrip("/")) + "rc"), "w") as f:
         f.write(RC)
-    plugin = {"KPlugin": {"Id": "Tiberius", "Name": "Tiberius", "License": "GPL-3.0-or-later", "Version": "0.1",
+    plugin = {"KPlugin": {"Id": "Tiberius", "Name": "Tiberius", "License": "GPL-3.0-or-later", "Version": "1.0",
                           "Description": "Tiberius sci-fi HUD window decoration", "Authors": [{"Name": "Rey Osman"}]}}
     with open(os.path.join(dst, "metadata.json"), "w") as f:
         json.dump(plugin, f, indent=4)
     with open(os.path.join(dst, "metadata.desktop"), "w") as f:
         f.write("[Desktop Entry]\nName=Tiberius\nComment=Tiberius sci-fi HUD window decoration\n"
                 "X-KDE-PluginInfo-Author=Rey Osman\nX-KDE-PluginInfo-Name=Tiberius\n"
-                "X-KDE-PluginInfo-Version=0.1\nX-KDE-PluginInfo-License=GPL-3.0-or-later\n")
+                "X-KDE-PluginInfo-Version=1.0\nX-KDE-PluginInfo-License=GPL-3.0-or-later\n")
     print("Tiberius window decoration ->", dst)
 
 

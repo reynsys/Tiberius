@@ -1,0 +1,15 @@
+[SddmGreeterTheme]
+Name=Tiberius
+Description=Sci-fi HUD login screen in teal and orange, part of the Tiberius theme for KDE Plasma 6
+Author=Rey Osman
+Copyright=(c) 2026 Rey Osman
+License=GPL-3.0-or-later
+Type=sddm-theme
+Version=1.0
+Website=https://github.com/reynsys/Tiberius
+Screenshot=preview.png
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=tiberius
+Theme-API=2.0
+QtVersion=6

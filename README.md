@@ -20,8 +20,12 @@ There is a short [video](media/tiberius-desktop.mp4) too, to see the wallpaper m
   and couldn't tell which one was which
 - Cursors
 - Clock with a calendar, and a keyboard layout indicator
+- HUD icons in app toolbars (back, forward, save, print, find, zoom, settings and more)
+- A ready-made panel at the bottom, or on the left side if you prefer a vertical panel
 - Splash screen: the HUD powers up while Plasma starts
-- Login screen in the Tiberius colours, icons and wallpaper (optional, see below)
+- Lock screen with the Tiberius picture
+- Login screen: the moving HUD on Plasma Login Manager, or a Tiberius SDDM theme on other distros (optional, see below)
+- Konsole colour scheme: teal and orange terminal with an orange cursor
 
 ![Start menu](media/tiberius-1-start-menu.png)
 
@@ -32,6 +36,10 @@ There is a short [video](media/tiberius-desktop.mp4) too, to see the wallpaper m
 ### Cursors
 
 ![Cursors](media/cursors.png)
+
+### Login screen (SDDM)
+
+![Login screen](media/sddm-login.png)
 
 ## Installing
 
@@ -55,22 +63,25 @@ Then download the repo (Code > Download ZIP), unpack it, open a terminal in the 
 
 Log out, log back in, done. The moving wallpaper is set up too: Plasma can't play video wallpapers
 by itself, so the installer adds the [Smart Video Wallpaper Reborn](https://github.com/luisbocanegra/plasma-smart-video-wallpaper-reborn)
-add-on and points it at the Tiberius video. The clock and menu logo take a few extra clicks,
-see [INSTRUCTIONS.txt](INSTRUCTIONS.txt).
+add-on and points it at the Tiberius video. It also sets up the panel (Start logo, clock, keyboard
+layout), the lock screen and Konsole. It asks two questions: panel at the bottom or on the left, and whether
+to do the login screen too. Apps pinned to your taskbar are kept.
 
 Don't like it? `bash install.sh --uninstall` puts your old settings back.
 
 ### Login screen (optional)
 
-The login screen runs as its own system user, so it can only use themes installed for the whole
-computer. To use Tiberius there too, run
+The installer offers it at the end, or run it on its own:
 
     bash install.sh --login-screen
 
-It asks for your password and copies the Tiberius style, icons, cursors, colours, wallpaper and font to
-`/usr/share`. Then open System Settings > Login Screen, pick the Tiberius wallpaper, click
-**Apply Plasma Settings…** and **Apply**. Tested with Plasma Login Manager on Fedora; the layout of the
-login screen itself can't be changed by a theme. To undo: `bash install.sh --login-screen remove`.
+It asks for your password, because the login screen only sees themes installed for the whole computer.
+
+- **Plasma Login Manager** (Fedora and others): the moving HUD becomes the login wallpaper. For the Tiberius
+  colours and cursor there too, open System Settings > Login Screen, click **Apply Plasma Settings…** and **Apply**.
+- **SDDM** (most other distros): installs and switches on the Tiberius SDDM login theme shown above.
+
+To undo: `bash install.sh --login-screen remove`.
 
 ## Updating
 
@@ -86,6 +97,11 @@ Click **Watch > Custom > Releases** at the top of this page to get an email when
 
 ### Changes
 
+- **1.4** The panel is set up for you (Start logo, clock, keyboard layout), at the bottom or on the left side
+  (vertical panels now work). Window borders are set to Very Large automatically. Lock screen picture.
+  HUD icons in app toolbars. Konsole colour scheme. Tiberius SDDM login theme, and the moving HUD on the
+  Plasma Login Manager login screen. Installing from System Settings > Global Themes now brings in all the
+  Tiberius parts too. Fixed: the global theme showed an old version number.
 - **1.3** Tiberius splash screen, optional Tiberius login screen (`install.sh --login-screen`),
   and HUD icons in Dolphin's right-click menu (cut, copy, paste, rename, delete, new, compress, properties, view and sort).
 - **1.2** HUD icons for Recent Files, Recent Locations and Tags in Dolphin and file dialogs, and for
@@ -97,8 +113,7 @@ Click **Watch > Custom > Releases** at the top of this page to get an email when
 ## Good to know
 
 - So far it has only been tested on Fedora with Plasma 6.8. If it breaks on yours, open an issue and tell me what happened.
-- The panel is made for a horizontal bar, 44 px or taller. Vertical panels aren't done yet.
-- If windows look cut off at the bottom right, set the window border size to Very Large.
+- The panel is made for 44 px or more, at the bottom or on the left.
 - Firefox, VSCode and a few others draw their own windows, so they won't change.
 
 The scripts that generate everything are in [source/Tools](source/Tools).

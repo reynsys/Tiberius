@@ -20,6 +20,11 @@ def pack(name, *dirs):
                 i.uid = i.gid = 0; i.uname = i.gname = ""          # no user name inside archives
                 return i
             t.add(d, arcname=os.path.basename(d), filter=clean)
+VERSION = "1.4"                                 # global theme version: bump on every release
+DEPENDENCIES = ["kns://plasma-themes.knsrc/api.kde-look.org/2382892", "kns://colorschemes.knsrc/api.kde-look.org/2382893",
+    "kns://icons.knsrc/api.kde-look.org/2382895", "kns://xcursor.knsrc/api.kde-look.org/2382896",
+    "kns://window-decorations.knsrc/api.kde-look.org/2382897", "kns://plasmoids.knsrc/api.kde-look.org/2382914",
+    "kns://plasmoids.knsrc/api.kde-look.org/2382916", "kns://wallpaper.knsrc/api.kde-look.org/2382918?linkid=2"]
 OFL = open(os.path.join(here, "sources/fonts/OFL.txt")).read()
 APACHE = open(os.path.join(here, "sources/material-symbols-sharp/LICENSE")).read()
 
@@ -33,6 +38,15 @@ subprocess.run([sys.executable, os.path.join(here, "make-tiberius-window-decorat
 pack("Tiberius-window-decoration", W("deco/Tiberius"))
 run("make-tiberius-kvantum.py", W("kv", "Tiberius")); pack("Tiberius-kvantum", W("kv/Tiberius"))
 shutil.copy(os.path.join(here, "Tiberius.colors"), os.path.join(out, "Tiberius.colors"))
+run("make-tiberius-konsole.py", W("konsole"))                  # Konsole: store gets the colour scheme file,
+shutil.copy(W("konsole/Tiberius.colorscheme"), out)            # the installer also gets the profile
+pack("Tiberius-konsole", W("konsole"))
+subprocess.run([sys.executable, os.path.join(here, "make-tiberius-sddm.py"), W("sddm", "Tiberius"),   # SDDM login theme
+                os.path.join(out, "Tiberius-icons.tar.gz")], check=True, stdout=subprocess.DEVNULL)
+pack("Tiberius-sddm", W("sddm/Tiberius"))
+# Firefox / Thunderbird themes: uploaded to addons.mozilla.org / addons.thunderbird.net, not the KDE Store
+subprocess.run([sys.executable, os.path.join(here, "make-tiberius-mozilla.py"), os.path.join(root, "Release", "mozilla")],
+               check=True, stdout=subprocess.DEVNULL)
 for w in ("clock", "keyboard"):
     src = os.path.join(root, "Widgets", "org.tiberius." + w)
     write(os.path.join(src, "contents/fonts/OFL.txt"), OFL)
@@ -43,7 +57,9 @@ shutil.copy(os.path.join(root, "Wallpapers/tiberius-hud.webm"), os.path.join(out
 g = W("org.tiberius.desktop")
 write(os.path.join(g, "metadata.json"), json.dumps({"KPackageStructure": "Plasma/LookAndFeel", "X-Plasma-APIVersion": "2",
     "KPlugin": {"Id": "org.tiberius.desktop", "Name": "Tiberius", "Description": "Sci-fi HUD desktop in teal and orange",
-                "Authors": [{"Name": "Rey Osman"}], "License": "GPL-3.0-or-later", "Version": "1.2", "Category": ""}}, indent=4))
+                "Authors": [{"Name": "Rey Osman"}], "License": "GPL-3.0-or-later", "Version": VERSION, "Category": ""},
+    # Get New installs these store products too (silently, through Plasma's kns handler)
+    "X-KPackage-Dependencies": DEPENDENCIES}, indent=4))
 write(os.path.join(g, "contents/defaults"), """[kdeglobals][KDE]
 widgetStyle=kvantum
 
@@ -62,7 +78,10 @@ cursorTheme=Tiberius-cursors
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.kwin.aurorae.v2
 theme=__aurorae__svg__Tiberius
+BorderSize=VeryLarge
 """)
+os.makedirs(os.path.join(g, "contents/layouts"))
+shutil.copy(os.path.join(here, "sources/global-theme/org.kde.plasma.desktop-layout.js"), os.path.join(g, "contents/layouts"))
 subprocess.run([sys.executable, os.path.join(here, "make-tiberius-splash.py"), g], check=True, stdout=subprocess.DEVNULL)  # splash screen
 prev = os.path.join(sys.argv[1], "store-preview.png")
 if os.path.exists(prev):

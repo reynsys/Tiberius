@@ -2,12 +2,13 @@
 # TIBERIUS theme installer for KDE Plasma 6. Installs for your user only: no password needed.
 #   ./install.sh             install and switch the theme on
 #   ./install.sh --uninstall switch back to your old settings and remove the theme
-#   ./install.sh --login-screen   also use Tiberius on the login screen (asks for your password)
+#   ./install.sh --login-screen   only the login screen (the installer also offers it at the end)
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
 [ "$(id -u)" = 0 ] && { echo "Please run this as your normal user, not as root."; exit 1; }
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"; CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
 BACKUP="$DATA/tiberius-backup"
-FILES="kdeglobals kwinrc kcminputrc plasmarc ksplashrc klaunchrc"
+FILES="kdeglobals kwinrc kcminputrc plasmarc ksplashrc klaunchrc kscreenlockerrc konsolerc"
+PANEL_FILES="plasma-org.kde.plasma.desktop-appletsrc plasmashellrc"   # the panel and desktop layout
 QDBUS=$(command -v qdbus-qt6 || command -v qdbus6 || command -v qdbus)
 
 VIDEO_ID=luisbocanegra.smart.video.wallpaper.reborn
@@ -26,39 +27,71 @@ set_picture() {
         d.writeConfig('Image', '$1' ? 'file://$1' : '');});" >/dev/null
 }
 
-# Login screen: the login screen runs as its own system user and only sees themes installed for
-# the whole computer, so this copies the Tiberius parts to /usr/share (asks for your password).
+# Login screen (Plasma Login Manager): it runs as its own system user and only sees themes installed for
+# the whole computer, so this copies the Tiberius parts to /usr/share and sets the moving HUD video as the
+# login wallpaper in /etc/plasmalogin.conf (asks for your password). The old file is kept and put back on remove.
+PLM=/etc/plasmalogin.conf; PLM_OLD=/etc/plasmalogin.conf.before-tiberius
+SYS_VIDEO=/usr/share/plasma/wallpapers/$VIDEO_ID
+SDDM_PARTS="/usr/share/sddm/themes/Tiberius /etc/sddm.conf.d/zz-tiberius.conf"
+has_plm() { command -v plasmalogin >/dev/null || [ -f "$PLM" ]; }
+has_sddm() { command -v sddm >/dev/null || [ -d /usr/share/sddm/themes ]; }
 SYS_PARTS="/usr/share/plasma/desktoptheme/Tiberius /usr/share/icons/Tiberius /usr/share/icons/Tiberius-cursors"
 SYS_PARTS="$SYS_PARTS /usr/share/color-schemes/Tiberius.colors /usr/share/wallpapers/Tiberius /usr/share/fonts/tiberius"
-if [ "$1" = "--login-screen" ]; then
-    if [ "$2" = remove ]; then
-        echo "Removing the Tiberius copies for the login screen (needs your password)..."
-        sudo rm -rf $SYS_PARTS && echo "Done. In System Settings > Login Screen, pick another wallpaper and click Apply Plasma Settings."
-        exit 0
+login_screen() {
+    if [ "$1" = remove ]; then
+        echo "Removing Tiberius from the login screen (needs your password)..."
+        sudo sh -c "rm -rf $SYS_PARTS $SDDM_PARTS
+            [ -f '$SYS_VIDEO/.installed-by-tiberius' ] && rm -rf '$SYS_VIDEO'
+            if [ -f '$PLM_OLD' ]; then mv '$PLM_OLD' '$PLM'; fi; true" \
+            && echo "Done. The login screen is back to how it was."
+        return
+    fi
+    if ! has_plm; then
+        has_sddm || { echo "No Plasma Login Manager or SDDM found, so the login screen was left as it is."; return 1; }
+        echo "Installing the Tiberius SDDM login theme (needs your password)..."
+        sudo sh -c "set -e; mkdir -p /usr/share/sddm/themes /etc/sddm.conf.d; rm -rf /usr/share/sddm/themes/Tiberius
+            tar xzf files/Tiberius-sddm.tar.gz -C /usr/share/sddm/themes --no-same-owner
+            printf '[Theme]\\nCurrent=Tiberius\\n' > /etc/sddm.conf.d/zz-tiberius.conf
+            chmod -R a+rX /usr/share/sddm/themes/Tiberius /etc/sddm.conf.d/zz-tiberius.conf" \
+            || { echo "Nothing was changed."; return 1; }
+        echo "Login screen: Tiberius (SDDM). You will see it the next time you log out."
+        echo "To undo:   bash install.sh --login-screen remove"
+        return
     fi
     echo "Copying Tiberius for the login screen (needs your password)..."
-    T=$(mktemp -d) || exit 1
-    for p in icons cursors plasma-style; do mkdir "$T/$p"; tar xzf "files/Tiberius-$p.tar.gz" -C "$T/$p" || exit 1; done
-    tar xzf files/Tiberius-global-theme.tar.gz -C "$T" org.tiberius.desktop/contents/splash/fonts || exit 1
+    T=$(mktemp -d) || return 1
+    for p in icons cursors plasma-style; do mkdir "$T/$p"; tar xzf "files/Tiberius-$p.tar.gz" -C "$T/$p" || return 1; done
+    mkdir "$T/video"; tar xzf files/smart-video-wallpaper-reborn.tar.gz -C "$T/video" || return 1
+    tar xzf files/Tiberius-global-theme.tar.gz -C "$T" org.tiberius.desktop/contents/splash/fonts || return 1
+    VW=/usr/share/wallpapers/Tiberius
     sudo sh -c "set -e
-        mkdir -p /usr/share/plasma/desktoptheme /usr/share/icons /usr/share/color-schemes /usr/share/wallpapers/Tiberius/contents/images /usr/share/fonts/tiberius
+        mkdir -p /usr/share/plasma/desktoptheme /usr/share/icons /usr/share/color-schemes $VW/contents/images /usr/share/fonts/tiberius /usr/share/plasma/wallpapers
         rm -rf /usr/share/plasma/desktoptheme/Tiberius /usr/share/icons/Tiberius /usr/share/icons/Tiberius-cursors
         cp -r '$T/icons/Tiberius' '$T/cursors/Tiberius-cursors' /usr/share/icons/
         cp -r '$T/plasma-style/Tiberius' /usr/share/plasma/desktoptheme/
         cp files/Tiberius.colors /usr/share/color-schemes/
-        cp files/Tiberius-wallpaper.png /usr/share/wallpapers/Tiberius/contents/images/1920x1200.png
-        printf '{\"KPlugin\":{\"Id\":\"Tiberius\",\"Name\":\"Tiberius\",\"Authors\":[{\"Name\":\"Rey Osman\"}],\"License\":\"GPL-3.0-or-later\"}}\n' > /usr/share/wallpapers/Tiberius/metadata.json
+        cp files/Tiberius-wallpaper.png $VW/contents/images/1920x1200.png
+        cp files/Tiberius-wallpaper-video.webm $VW/tiberius-hud.webm
+        printf '{\"KPlugin\":{\"Id\":\"Tiberius\",\"Name\":\"Tiberius\",\"Authors\":[{\"Name\":\"Rey Osman\"}],\"License\":\"GPL-3.0-or-later\"}}\n' > $VW/metadata.json
         cp '$T/org.tiberius.desktop/contents/splash/fonts/'* /usr/share/fonts/tiberius/
-        chmod -R a+rX $SYS_PARTS" || { rm -rf "$T"; echo "Nothing was changed."; exit 1; }
+        if [ ! -d '$SYS_VIDEO' ]; then cp -r '$T/video' '$SYS_VIDEO'; touch '$SYS_VIDEO/.installed-by-tiberius'; fi
+        [ -f '$PLM_OLD' ] || { if [ -f '$PLM' ]; then cp '$PLM' '$PLM_OLD'; else touch '$PLM'; cp '$PLM' '$PLM_OLD'; fi; }
+        W='kwriteconfig6 --file $PLM --group Greeter'
+        \$W --key WallpaperPluginId '$VIDEO_ID'
+        G=\"\$W --group Wallpaper --group $VIDEO_ID --group General\"
+        \$G --key VideoUrls '[{\"filename\":\"file://$VW/tiberius-hud.webm\",\"enabled\":true,\"duration\":0,\"customDuration\":0,\"playbackRate\":0,\"alternativePlaybackRate\":0,\"loop\":true,\"dayNightCycleAssignment\":0}]'
+        \$G --key LastVideo 'file://$VW/tiberius-hud.webm'
+        \$G --key BackgroundColor '#0c0e11'; \$G --key FillMode 2; \$G --key PauseMode 3; \$G --key MuteMode 5
+        \$G --key BatteryPausesVideo --type bool false
+        \$W --group Wallpaper --group org.kde.image --group General --key Image 'file://$VW/contents/images/1920x1200.png'
+        chmod 644 '$PLM'; chmod -R a+rX $SYS_PARTS '$SYS_VIDEO'" || { rm -rf "$T"; echo "Nothing was changed."; return 1; }
     rm -rf "$T"; fc-cache -f >/dev/null 2>&1
     echo
-    echo "Done. Now open System Settings > Login Screen and:"
-    echo "  1. Click Configure Appearance... (top right) and pick the Tiberius wallpaper."
-    echo "  2. Click Apply Plasma Settings... (top right) so it uses the Tiberius colours, cursor and style."
-    echo "  3. Click Apply. You will see it the next time you log out."
-    echo "To undo: bash install.sh --login-screen remove"
-    exit 0
-fi
+    echo "Login screen: the moving Tiberius HUD is set. For the Tiberius colours and cursor there too:"
+    echo "  System Settings > Login Screen > Apply Plasma Settings... (top right), then Apply."
+    echo "To undo:   bash install.sh --login-screen remove"
+}
+if [ "$1" = "--login-screen" ]; then login_screen "$2"; exit $?; fi
 
 if [ "$1" = "--uninstall" ]; then
     echo "Restoring your old settings..."
@@ -70,14 +103,20 @@ if [ "$1" = "--uninstall" ]; then
         if [ -f "$BACKUP/$f" ]; then cp "$BACKUP/$f" "$CONF/$f"
         elif [ -f "$BACKUP/.absent-$f" ]; then rm -f "$CONF/$f"; fi
     done
+    if [ -f "$BACKUP/plasma-org.kde.plasma.desktop-appletsrc" ]; then    # your old panel
+        kquitapp6 plasmashell >/dev/null 2>&1; sleep 2
+        for f in $PANEL_FILES; do [ -f "$BACKUP/$f" ] && cp "$BACKUP/$f" "$CONF/$f"; done
+        (kstart plasmashell >/dev/null 2>&1 || setsid plasmashell >/dev/null 2>&1 &)
+    fi
     [ -f "$BACKUP/kvantum.kvconfig" ] && cp "$BACKUP/kvantum.kvconfig" "$CONF/Kvantum/"
     [ -f "$BACKUP/.absent-kvantum.kvconfig" ] && rm -f "$CONF/Kvantum/kvantum.kvconfig"
     rm -rf "$DATA/icons/Tiberius" "$DATA/icons/Tiberius-cursors" "$HOME/.icons/Tiberius-cursors" \
         "$DATA/plasma/desktoptheme/Tiberius" "$DATA/plasma/look-and-feel/org.tiberius.desktop" \
         "$DATA/plasma/plasmoids/org.tiberius.clock" "$DATA/plasma/plasmoids/org.tiberius.keyboard" \
         "$DATA/aurorae/themes/Tiberius" "$CONF/Kvantum/Tiberius" "$DATA/color-schemes/Tiberius.colors" \
-        "$DATA/wallpapers/Tiberius" "$BACKUP" "${XDG_CACHE_HOME:-$HOME/.cache}"/plasma_theme_Tiberius*.kcache
+        "$DATA/wallpapers/Tiberius" "$DATA/konsole/Tiberius.colorscheme" "$DATA/konsole/Tiberius.profile" "$BACKUP" "${XDG_CACHE_HOME:-$HOME/.cache}"/plasma_theme_Tiberius*.kcache
     reload
+    { [ -d /usr/share/wallpapers/Tiberius ] || [ -d /usr/share/sddm/themes/Tiberius ]; } && echo "The login screen still uses Tiberius. To undo that too:  bash install.sh --login-screen remove"
     echo "Done. Log out and back in to finish."
     exit 0
 fi
@@ -103,6 +142,12 @@ if [ -n "$MISSING" ]; then
     [ "$a" = y ] || [ "$a" = Y ] || { echo "Nothing was changed."; exit 1; }
 fi
 
+PANEL_SIDE=${TIBERIUS_PANEL:-bottom}             # TIBERIUS_PANEL=left bash install.sh  skips the question
+if [ -t 0 ] && [ -z "$TIBERIUS_PANEL" ]; then
+    read -r -p "Panel at the bottom (1) or on the left side (2)? [1] " a
+    [ "$a" = 2 ] && PANEL_SIDE=left
+fi
+
 echo "1/4 Saving your current settings..."
 if [ ! -d "$BACKUP" ]; then            # never overwrite the first backup
     mkdir -p "$BACKUP"
@@ -112,6 +157,13 @@ if [ ! -d "$BACKUP" ]; then            # never overwrite the first backup
         d.currentConfigGroup=['Wallpaper','org.kde.image','General'];
         print(d.wallpaperPlugin=='org.kde.image' ? d.readConfig('Image','') : '');});" > "$BACKUP/wallpaper.txt"
 fi
+for f in $FILES $PANEL_FILES; do          # files added in newer versions: back up what is there now
+    [ -f "$BACKUP/$f" ] || [ -f "$BACKUP/.absent-$f" ] || { [ -f "$CONF/$f" ] && cp "$CONF/$f" "$BACKUP/$f"; }
+done
+# Apps pinned to your taskbar, so the new panel keeps them
+LAUNCHERS=$(desktop_script "panels().forEach(function(p){p.widgets('org.kde.plasma.icontasks').concat(
+    p.widgets('org.kde.plasma.taskmanager')).forEach(function(w){w.currentConfigGroup=['General'];
+    var l=w.readConfig('launchers',''); if(l&&String(l).length) print(String(l)+'\\n');});});" | head -1)
 
 echo "2/4 Copying the theme..."
 put() { mkdir -p "$2"; tar xzf "files/$1" -C "$2" || { echo "Could not unpack $1"; exit 1; }; }
@@ -121,6 +173,7 @@ put Tiberius-plasma-style.tar.gz "$DATA/plasma/desktoptheme"
 put Tiberius-global-theme.tar.gz "$DATA/plasma/look-and-feel"
 put Tiberius-window-decoration.tar.gz "$DATA/aurorae/themes"
 put Tiberius-kvantum.tar.gz "$CONF/Kvantum"
+mkdir -p "$DATA/konsole"; tar xzf files/Tiberius-konsole.tar.gz -C "$DATA/konsole" --strip-components=1
 mkdir -p "$DATA/color-schemes" "$DATA/wallpapers/Tiberius" "$HOME/.icons"
 cp files/Tiberius.colors "$DATA/color-schemes/"
 cp files/Tiberius-wallpaper.png "$DATA/wallpapers/Tiberius/tiberius-hud.png"
@@ -137,11 +190,26 @@ fi
 
 echo "3/4 Switching it on..."
 [ -n "$KV" ] && printf '[General]\ntheme=Tiberius\n' > "$CONF/Kvantum/kvantum.kvconfig"
-plasma-apply-lookandfeel -a org.tiberius.desktop >/dev/null 2>&1
+plasma-apply-lookandfeel -a org.tiberius.desktop --resetLayout >/dev/null 2>&1   # theme + Tiberius panel
+sleep 2
+if [ "$PANEL_SIDE" = left ]; then                # vertical panel: same panel, moved to the left edge.
+    PID=$(desktop_script "var p=panels()[0]; p.location='left'; print(p.id);")
+    # Plasma only accepts the narrow 46 px width once it has loaded the panel on the side, so the
+    # width is written while the desktop is stopped, then the desktop starts again.
+    sleep 2; kquitapp6 plasmashell >/dev/null 2>&1; sleep 2
+    [ -n "$PID" ] && kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $PID" --group Defaults --key thickness 46
+    (kstart plasmashell >/dev/null 2>&1 || setsid plasmashell >/dev/null 2>&1 &)
+    for i in 1 2 3 4 5 6 7 8 9 10; do sleep 1; desktop_script "print(1)" | grep -q 1 && break; done
+fi
+if [ -n "$LAUNCHERS" ]; then
+    desktop_script "panels().forEach(function(p){p.widgets('org.kde.plasma.icontasks').forEach(function(w){
+        w.currentConfigGroup=['General']; w.writeConfig('launchers','$LAUNCHERS'.split(','));});});" >/dev/null
+fi
 plasma-apply-colorscheme Tiberius >/dev/null 2>&1
 plasma-apply-desktoptheme Tiberius >/dev/null 2>&1
 plasma-apply-cursortheme Tiberius-cursors >/dev/null 2>&1
 kwriteconfig6 --file kdeglobals --group Icons --key Theme Tiberius
+kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile Tiberius.profile   # Tiberius terminal
 kwriteconfig6 --file klaunchrc --group FeedbackStyle --key BusyCursor --type bool false
 STYLE=Breeze; [ -n "$KV" ] && STYLE=kvantum
 kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle --notify "$STYLE"
@@ -175,5 +243,10 @@ fi
 echo
 if [ "$WP" = moving ]; then echo "Wallpaper: the moving Tiberius video is on."
 else echo "Wallpaper: the still picture is on (the moving one needs qt-multimedia, see above, then run install.sh again)."; fi
+if [ -t 0 ] && { has_plm || has_sddm; }; then
+    echo
+    read -r -p "Also put Tiberius on the login screen? It needs your password. [y/N] " a
+    if [ "$a" = y ] || [ "$a" = Y ]; then login_screen; fi
+fi
+echo
 echo "Tiberius is installed. Now LOG OUT and back in."
-echo "Then see INSTRUCTIONS.txt, step 4, for the clock and the menu logo."
