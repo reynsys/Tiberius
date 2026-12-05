@@ -10,12 +10,16 @@ INSTALL
  2. Unpack Tiberius-theme.zip, open the Tiberius-theme folder, right-click an empty
     spot and choose "Open Terminal Here". Type:
       bash install.sh
- 3. Log out and back in. The look is now on: the moving wallpaper, a Tiberius panel
-    with the Start logo, clock and keyboard layout, and the Tiberius lock screen.
+ 3. Log out and back in. The look is now on: the moving wallpaper, the Tiberius
+    colours, icons, windows and the Tiberius lock screen.
     (Plasma can't play video wallpapers by itself. The installer adds the free
     "Smart Video Wallpaper Reborn" add-on and sets the Tiberius video for you.)
-    The installer replaces your panel; apps pinned to your taskbar are kept, and
-    "bash install.sh --uninstall" brings your old panel back.
+    The installer asks about the panel. Choice 1 (the default) keeps your own panels
+    and desktop widgets exactly as they are. Choices 2 and 3 REPLACE them with the
+    Tiberius panel (Start logo, clock, keyboard layout) at the bottom or on the left;
+    apps pinned to your taskbar are kept, and "bash install.sh --uninstall" brings
+    your old panels back. A dated copy of your layout is always saved in
+    ~/.local/share/tiberius-layout-copies.
 
  4. Optional:
     - Login screen: in the same terminal type   bash install.sh --login-screen

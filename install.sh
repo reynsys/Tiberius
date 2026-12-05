@@ -1,6 +1,7 @@
 #!/bin/bash
 # TIBERIUS theme installer for KDE Plasma 6. Installs for your user only: no password needed.
-#   ./install.sh             install and switch the theme on
+#   ./install.sh             install and switch the theme on (your panels and desktop widgets are kept,
+#                            unless you choose the Tiberius panel)
 #   ./install.sh --uninstall switch back to your old settings and remove the theme
 #   ./install.sh --login-screen   only the login screen (the installer also offers it at the end)
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
@@ -95,9 +96,6 @@ if [ "$1" = "--login-screen" ]; then login_screen "$2"; exit $?; fi
 
 if [ "$1" = "--uninstall" ]; then
     echo "Restoring your old settings..."
-    OLD=$(cat "$BACKUP/wallpaper.txt" 2>/dev/null)
-    case "$OLD" in file://*Tiberius*|"") set_picture "" ;; file://*) set_picture "${OLD#file://}" ;; esac
-    if [ -f "$BACKUP/.installed-video-addon" ]; then rm -rf "$DATA/plasma/wallpapers/$VIDEO_ID"; fi
     plasma-apply-lookandfeel -a org.kde.breezedark.desktop >/dev/null 2>&1
     for f in $FILES; do
         if [ -f "$BACKUP/$f" ]; then cp "$BACKUP/$f" "$CONF/$f"
@@ -107,7 +105,11 @@ if [ "$1" = "--uninstall" ]; then
         kquitapp6 plasmashell >/dev/null 2>&1; sleep 2
         for f in $PANEL_FILES; do [ -f "$BACKUP/$f" ] && cp "$BACKUP/$f" "$CONF/$f"; done
         (kstart plasmashell >/dev/null 2>&1 || setsid plasmashell >/dev/null 2>&1 &)
+        for i in 1 2 3 4 5 6 7 8 9 10; do sleep 1; desktop_script "print(1)" | grep -q 1 && break; done
     fi
+    OLD=$(cat "$BACKUP/wallpaper.txt" 2>/dev/null)
+    case "$OLD" in file://*Tiberius*|"") set_picture "" ;; file://*) set_picture "${OLD#file://}" ;; esac
+    if [ -f "$BACKUP/.installed-video-addon" ]; then rm -rf "$DATA/plasma/wallpapers/$VIDEO_ID"; fi
     [ -f "$BACKUP/kvantum.kvconfig" ] && cp "$BACKUP/kvantum.kvconfig" "$CONF/Kvantum/"
     [ -f "$BACKUP/.absent-kvantum.kvconfig" ] && rm -f "$CONF/Kvantum/kvantum.kvconfig"
     rm -rf "$DATA/icons/Tiberius" "$DATA/icons/Tiberius-cursors" "$HOME/.icons/Tiberius-cursors" \
@@ -142,11 +144,18 @@ if [ -n "$MISSING" ]; then
     [ "$a" = y ] || [ "$a" = Y ] || { echo "Nothing was changed."; exit 1; }
 fi
 
-PANEL_SIDE=${TIBERIUS_PANEL:-bottom}             # TIBERIUS_PANEL=left bash install.sh  skips the question
+# Your own panels and desktop widgets are kept unless you pick the Tiberius panel, which REPLACES them
+# (a copy is kept and --uninstall puts it back). TIBERIUS_PANEL=keep|bottom|left bash install.sh  skips the question.
+PANEL_SIDE=${TIBERIUS_PANEL:-keep}
 if [ -t 0 ] && [ -z "$TIBERIUS_PANEL" ]; then
-    read -r -p "Panel at the bottom (1) or on the left side (2)? [1] " a
-    [ "$a" = 2 ] && PANEL_SIDE=left
+    echo "Panel:"
+    echo "  1) Keep my own panels and desktop widgets as they are (recommended)"
+    echo "  2) Tiberius panel at the bottom   } these REPLACE your panels and desktop widgets;"
+    echo "  3) Tiberius panel on the left     } bash install.sh --uninstall brings them back"
+    read -r -p "Choose 1, 2 or 3 [1]: " a
+    case "$a" in 2) PANEL_SIDE=bottom ;; 3) PANEL_SIDE=left ;; *) PANEL_SIDE=keep ;; esac
 fi
+case "$PANEL_SIDE" in bottom|left) ;; *) PANEL_SIDE=keep ;; esac
 
 echo "1/4 Saving your current settings..."
 if [ ! -d "$BACKUP" ]; then            # never overwrite the first backup
@@ -157,11 +166,16 @@ if [ ! -d "$BACKUP" ]; then            # never overwrite the first backup
         d.currentConfigGroup=['Wallpaper','org.kde.image','General'];
         print(d.wallpaperPlugin=='org.kde.image' ? d.readConfig('Image','') : '');});" > "$BACKUP/wallpaper.txt"
 fi
-for f in $FILES $PANEL_FILES; do          # files added in newer versions: back up what is there now
+MORE=$FILES; [ "$PANEL_SIDE" != keep ] && MORE="$FILES $PANEL_FILES"   # the layout is only saved when it gets replaced
+for f in $MORE; do          # files added in newer versions: back up what is there now
     [ -f "$BACKUP/$f" ] || [ -f "$BACKUP/.absent-$f" ] || { [ -f "$CONF/$f" ] && cp "$CONF/$f" "$BACKUP/$f"; }
 done
+# An extra dated copy of your panel and desktop layout, never overwritten (kept after --uninstall too)
+SNAP="$DATA/tiberius-layout-copies/$(date +%Y%m%d-%H%M%S)"; mkdir -p "$SNAP"
+for f in $PANEL_FILES; do [ -f "$CONF/$f" ] && cp "$CONF/$f" "$SNAP/"; done
 # Apps pinned to your taskbar, so the new panel keeps them
-LAUNCHERS=$(desktop_script "panels().forEach(function(p){p.widgets('org.kde.plasma.icontasks').concat(
+LAUNCHERS=""
+[ "$PANEL_SIDE" != keep ] && LAUNCHERS=$(desktop_script "panels().forEach(function(p){p.widgets('org.kde.plasma.icontasks').concat(
     p.widgets('org.kde.plasma.taskmanager')).forEach(function(w){w.currentConfigGroup=['General'];
     var l=w.readConfig('launchers',''); if(l&&String(l).length) print(String(l)+'\\n');});});" | head -1)
 
@@ -190,7 +204,11 @@ fi
 
 echo "3/4 Switching it on..."
 [ -n "$KV" ] && printf '[General]\ntheme=Tiberius\n' > "$CONF/Kvantum/kvantum.kvconfig"
-plasma-apply-lookandfeel -a org.tiberius.desktop --resetLayout >/dev/null 2>&1   # theme + Tiberius panel
+if [ "$PANEL_SIDE" = keep ]; then
+    plasma-apply-lookandfeel -a org.tiberius.desktop >/dev/null 2>&1                 # the look only, layout untouched
+else
+    plasma-apply-lookandfeel -a org.tiberius.desktop --resetLayout >/dev/null 2>&1   # theme + Tiberius panel
+fi
 sleep 2
 if [ "$PANEL_SIDE" = left ]; then                # vertical panel: same panel, moved to the left edge.
     PID=$(desktop_script "var p=panels()[0]; p.location='left'; print(p.id);")
@@ -205,6 +223,9 @@ if [ -n "$LAUNCHERS" ]; then
     desktop_script "panels().forEach(function(p){p.widgets('org.kde.plasma.icontasks').forEach(function(w){
         w.currentConfigGroup=['General']; w.writeConfig('launchers','$LAUNCHERS'.split(','));});});" >/dev/null
 fi
+LOCK=(--file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General)
+kwriteconfig6 "${LOCK[@]}" --key Image "file://$DATA/wallpapers/Tiberius/tiberius-hud.png"           # lock screen
+kwriteconfig6 "${LOCK[@]}" --key PreviewImage "file://$DATA/wallpapers/Tiberius/tiberius-hud.png"
 plasma-apply-colorscheme Tiberius >/dev/null 2>&1
 plasma-apply-desktoptheme Tiberius >/dev/null 2>&1
 plasma-apply-cursortheme Tiberius-cursors >/dev/null 2>&1
@@ -250,3 +271,9 @@ if [ -t 0 ] && { has_plm || has_sddm; }; then
 fi
 echo
 echo "Tiberius is installed. Now LOG OUT and back in."
+if [ "$PANEL_SIDE" = keep ]; then
+    echo "Your own panels and desktop widgets were kept. Want the Tiberius ones too? Right-click the panel >"
+    echo "Add Widgets (Tiberius Clock, Tiberius Keyboard), or run the installer again and choose 2 or 3."
+fi
+echo "Your old settings are saved in $BACKUP"
+echo "To go back:   bash install.sh --uninstall"

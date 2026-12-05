@@ -63,9 +63,11 @@ Then download the repo (Code > Download ZIP), unpack it, open a terminal in the 
 
 Log out, log back in, done. The moving wallpaper is set up too: Plasma can't play video wallpapers
 by itself, so the installer adds the [Smart Video Wallpaper Reborn](https://github.com/luisbocanegra/plasma-smart-video-wallpaper-reborn)
-add-on and points it at the Tiberius video. It also sets up the panel (Start logo, clock, keyboard
-layout), the lock screen and Konsole. It asks two questions: panel at the bottom or on the left, and whether
-to do the login screen too. Apps pinned to your taskbar are kept.
+add-on and points it at the Tiberius video. It also sets up the lock screen and Konsole. It asks two questions: what to do with
+your panel, and whether to do the login screen too. **Your own panels and desktop widgets are kept** unless
+you choose the Tiberius panel (Start logo, clock, keyboard layout, at the bottom or on the left), which
+replaces them; apps pinned to your taskbar are kept then. A dated copy of your layout is always saved in
+`~/.local/share/tiberius-layout-copies`.
 
 Don't like it? `bash install.sh --uninstall` puts your old settings back.
 
@@ -97,6 +99,9 @@ Click **Watch > Custom > Releases** at the top of this page to get an email when
 
 ### Changes
 
+- **1.4.1** The installer no longer replaces your panels and desktop widgets unless you ask it to: keeping
+  your own layout is now the default, and the Tiberius panel is an option. A dated copy of your layout is
+  saved on every run. Thanks to the user who reported it.
 - **1.4** The panel is set up for you (Start logo, clock, keyboard layout), at the bottom or on the left side
   (vertical panels now work). Window borders are set to Very Large automatically. Lock screen picture.
   HUD icons in app toolbars. Konsole colour scheme. Tiberius SDDM login theme, and the moving HUD on the
