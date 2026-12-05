@@ -394,7 +394,7 @@ def metadata(dst):
             "Id": "Tiberius",
             "License": "GPL-3.0-or-later",
             "Name": "Tiberius",
-            "Version": "1.1",
+            "Version": open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "VERSION")).read().strip(),
         },
         "X-Plasma-API": "5.0",
     }

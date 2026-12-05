@@ -5,7 +5,7 @@ Usage: make-tiberius-mozilla.py <output folder>   -> Tiberius-firefox.xpi, Tiber
 import json, os, subprocess, sys, tempfile, zipfile
 
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
-VERSION = "1.0"
+VERSION = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "VERSION")).read().strip()
 BG, HEAD, VIEW, WIN = "#0c0e11", "#1a1e22", "#17191e", "#1e2227"
 TEXT, GREY, TEAL, TEAL_L, TEAL_D, ORANGE = "#dce3e8", "#8a949c", "#22d3c5", "#3fe0d0", "#1aa89d", "#f28c38"
 rgba = lambda hexc, a: "rgba({},{},{},{})".format(*(int(hexc[i:i + 2], 16) for i in (1, 3, 5)), a)

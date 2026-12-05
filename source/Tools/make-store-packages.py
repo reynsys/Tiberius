@@ -20,7 +20,12 @@ def pack(name, *dirs):
                 i.uid = i.gid = 0; i.uname = i.gname = ""          # no user name inside archives
                 return i
             t.add(d, arcname=os.path.basename(d), filter=clean)
-VERSION = "1.4"                                 # global theme version: bump on every release
+VERSION = open(os.path.join(here, "VERSION")).read().strip()   # ONE version for every Tiberius part: edit Tools/VERSION
+# Stamp it into the source files that carry their own version (widgets, SDDM theme)
+for f, pat, rep in [(os.path.join(root, "Widgets/org.tiberius.clock/metadata.json"), r'"Version": "[^"]*"', '"Version": "%s"'),
+                    (os.path.join(root, "Widgets/org.tiberius.keyboard/metadata.json"), r'"Version": "[^"]*"', '"Version": "%s"'),
+                    (os.path.join(here, "sources/sddm/Tiberius/metadata.desktop"), r"(?m)^Version=.*$", "Version=%s")]:
+    s = open(f).read(); open(f, "w").write(re.sub(pat, rep % VERSION, s, count=1))
 DEPENDENCIES = ["kns://plasma-themes.knsrc/api.kde-look.org/2382892", "kns://colorschemes.knsrc/api.kde-look.org/2382893",
     "kns://icons.knsrc/api.kde-look.org/2382895", "kns://xcursor.knsrc/api.kde-look.org/2382896",
     "kns://window-decorations.knsrc/api.kde-look.org/2382897", "kns://plasmoids.knsrc/api.kde-look.org/2382914",

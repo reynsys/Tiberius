@@ -99,9 +99,9 @@ Click **Watch > Custom > Releases** at the top of this page to get an email when
 
 ### Changes
 
-- **1.4.1** The installer no longer replaces your panels and desktop widgets unless you ask it to: keeping
+- **1.5** The installer no longer replaces your panels and desktop widgets unless you ask it to: keeping
   your own layout is now the default, and the Tiberius panel is an option. A dated copy of your layout is
-  saved on every run. Thanks to the user who reported it.
+  saved on every run. Thanks to the user who reported it. All Tiberius parts now share one version number.
 - **1.4** The panel is set up for you (Start logo, clock, keyboard layout), at the bottom or on the left side
   (vertical panels now work). Window borders are set to Very Large automatically. Lock screen picture.
   HUD icons in app toolbars. Konsole colour scheme. Tiberius SDDM login theme, and the moving HUD on the

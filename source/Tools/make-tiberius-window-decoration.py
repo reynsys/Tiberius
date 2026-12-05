@@ -8,6 +8,7 @@ Changes title bars and borders only; the inside of windows belongs to Kvantum.
 Usage: make-tiberius-window-decoration.py ~/.local/share/aurorae/themes/Tiberius
 """
 import importlib.util, json, math, os, shutil, sys
+VERSION = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "VERSION")).read().strip()   # Tools/VERSION
 here = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("ps", os.path.join(here, "make-tiberius-plasma-style.py"))
 ps = importlib.util.module_from_spec(spec); spec.loader.exec_module(ps)
@@ -247,14 +248,14 @@ def main(dst):
         button(os.path.join(dst, n + ".svg"), n)
     with open(os.path.join(dst, os.path.basename(dst.rstrip("/")) + "rc"), "w") as f:
         f.write(RC)
-    plugin = {"KPlugin": {"Id": "Tiberius", "Name": "Tiberius", "License": "GPL-3.0-or-later", "Version": "1.0",
+    plugin = {"KPlugin": {"Id": "Tiberius", "Name": "Tiberius", "License": "GPL-3.0-or-later", "Version": VERSION,
                           "Description": "Tiberius sci-fi HUD window decoration", "Authors": [{"Name": "Rey Osman"}]}}
     with open(os.path.join(dst, "metadata.json"), "w") as f:
         json.dump(plugin, f, indent=4)
     with open(os.path.join(dst, "metadata.desktop"), "w") as f:
         f.write("[Desktop Entry]\nName=Tiberius\nComment=Tiberius sci-fi HUD window decoration\n"
                 "X-KDE-PluginInfo-Author=Rey Osman\nX-KDE-PluginInfo-Name=Tiberius\n"
-                "X-KDE-PluginInfo-Version=1.0\nX-KDE-PluginInfo-License=GPL-3.0-or-later\n")
+                "X-KDE-PluginInfo-Version=" + VERSION + "\nX-KDE-PluginInfo-License=GPL-3.0-or-later\n")
     print("Tiberius window decoration ->", dst)
 
 
