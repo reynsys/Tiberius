@@ -33,44 +33,41 @@ for k in ("tab_background_separator",):          # Firefox-only keys Thunderbird
     THUNDERBIRD.pop(k, None)
 
 
+def _svg_to_png(parts, path):
+    with tempfile.NamedTemporaryFile("w", suffix=".svg", delete=False) as t:
+        t.write("".join(parts + ["</svg>"])); svg = t.name
+    subprocess.run(["magick", "-background", "none", svg, path], check=True)
+    os.remove(svg)
+
+
+# Firefox puts the tabs right at the top of the frame, a few pixels down. Everything drawn here stays in the
+# top TOP_BAND pixels so no line ever runs behind a tab, whatever the window width.
+TOP_BAND = 6
+
+
 def header_png(path):
-    """HUD strip across the top right of the window frame: a teal rail with a notch, orange ticks and dashes."""
-    W, H = 1600, 44
+    """HUD detail at the top right (theme_frame, right aligned): a bright double-rail segment with angled ends,
+    an orange bar on it, dashes, a segment meter and a small orange corner. Sits on the rail of header-rail.png."""
+    W, H = 760, 44
+    y, y2 = 1, 4                                          # rail line and the lower line of the double rail
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
-             # rail with a notch (like the top of the wallpaper)
-             f'<path d="M0 5 H{W-520} L{W-500} 15 H{W-260} L{W-240} 5 H{W}" fill="none" stroke="{TEAL}" stroke-opacity="0.55" stroke-width="1.4"/>',
-             f'<path d="M{W-500} 15 H{W-260}" stroke="{TEAL_L}" stroke-width="2.4"/>',
-             f'<rect x="{W-420}" y="13" width="80" height="4" fill="{ORANGE}"/>',
-             f'<path d="M{W-24} 1 H{W-1} V22" fill="none" stroke="{ORANGE}" stroke-width="3"/>']
-    for i in range(12):                                   # segment bar
-        parts.append(f'<rect x="{W-200 + i*12}" y="9" width="8" height="3" fill="{ORANGE if i < 3 else TEAL}" '
-                     f'fill-opacity="{1 if i < 8 else 0.3}"/>')
-    for i in range(6):                                    # dashes on the left part
-        parts.append(f'<rect x="{W-700 + i*14}" y="9" width="8" height="1.6" fill="{TEAL}" fill-opacity="0.6"/>')
-    parts.append("</svg>")
-    with tempfile.NamedTemporaryFile("w", suffix=".svg", delete=False) as t:
-        t.write("".join(parts)); svg = t.name
-    subprocess.run(["magick", "-background", "none", svg, path], check=True)
-    os.remove(svg)
+             f'<path d="M{W-620} {y} L{W-617} {y2} H{W-330} L{W-327} {y}" fill="none" stroke="{TEAL_L}" stroke-width="1.4"/>',
+             f'<path d="M{W-620} {y} H{W-327}" stroke="{TEAL_L}" stroke-width="2"/>',
+             f'<rect x="{W-540}" y="0" width="90" height="3" fill="{ORANGE}"/>',
+             f'<path d="M{W-26} 1 H{W-1.5} V{TOP_BAND+2}" fill="none" stroke="{ORANGE}" stroke-width="3"/>']
+    for i in range(6):                                    # dashes before the double rail
+        parts.append(f'<rect x="{W-720 + i*14}" y="3" width="8" height="1.6" fill="{TEAL}" fill-opacity="0.6"/>')
+    for i in range(14):                                   # segment meter
+        parts.append(f'<rect x="{W-290 + i*16}" y="3" width="10" height="3" fill="{ORANGE if i < 3 else TEAL}" '
+                     f'fill-opacity="{1 if i < 9 else 0.3}"/>')
+    _svg_to_png(parts, path)
 
 
-def header_left_png(path):
-    """HUD rail at the top left of the frame, kept clear of the tabs (Firefox starts them at the left edge):
-    a thin rail along the very top with a notch, an orange bar and ticks."""
-    W, H = 900, 44
-    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
-             # rail along the very top with a notch (no left edge or corner: the first tab sits there)
-             f'<path d="M0 2 H520 L540 13 H760 L776 2 H{W}" fill="none" stroke="{TEAL}" stroke-opacity="0.55" stroke-width="1.4"/>',
-             f'<path d="M540 13 H760" stroke="{TEAL_L}" stroke-width="2.2"/>',
-             # orange bar in the notch
-             f'<rect x="600" y="11" width="60" height="4" fill="{ORANGE}"/>']
-    for i in range(5):                                    # ticks
-        parts.append(f'<rect x="{790 + i*10}" y="6" width="6" height="2" fill="{ORANGE if i < 2 else TEAL}" fill-opacity="0.9"/>')
-    parts.append("</svg>")
-    with tempfile.NamedTemporaryFile("w", suffix=".svg", delete=False) as t:
-        t.write("".join(parts)); svg = t.name
-    subprocess.run(["magick", "-background", "none", svg, path], check=True)
-    os.remove(svg)
+def header_rail_png(path):
+    """The thin teal rail along the very top, as a small tile Firefox repeats across the whole width."""
+    W, H = 16, 44
+    _svg_to_png([f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
+                 f'<path d="M0 1 H{W}" stroke="{TEAL}" stroke-opacity="0.55" stroke-width="1.4"/>'], path)
 
 
 def build(name, app, colours, gecko_id, min_version, homepage):
@@ -83,19 +80,19 @@ def build(name, app, colours, gecko_id, min_version, homepage):
         "homepage_url": homepage,
         "browser_specific_settings": {"gecko": {"id": gecko_id, "strict_min_version": min_version}},
         "theme": {"images": {"theme_frame": "images/header.png",                        # top right
-                              "additional_backgrounds": ["images/header-left.png"]},  # top left
+                              "additional_backgrounds": ["images/header-rail.png"]},  # full width
                    "properties": {"color_scheme": "dark", "content_color_scheme": "dark",   # Settings and other built-in pages dark
                                   "additional_backgrounds_alignment": ["left top"],
-                                  "additional_backgrounds_tiling": ["no-repeat"]},
+                                  "additional_backgrounds_tiling": ["repeat-x"]},
                    "colors": colours},
     }
     tmp = tempfile.mkdtemp()
-    header_png(os.path.join(tmp, "header.png")); header_left_png(os.path.join(tmp, "header-left.png"))
+    header_png(os.path.join(tmp, "header.png")); header_rail_png(os.path.join(tmp, "header-rail.png"))
     xpi = os.path.join(out, f"Tiberius-{app}.xpi")
     with zipfile.ZipFile(xpi, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("manifest.json", json.dumps(manifest, indent=2))
         z.write(os.path.join(tmp, "header.png"), "images/header.png")
-        z.write(os.path.join(tmp, "header-left.png"), "images/header-left.png")
+        z.write(os.path.join(tmp, "header-rail.png"), "images/header-rail.png")
     print(name, "->", xpi)
 
 
