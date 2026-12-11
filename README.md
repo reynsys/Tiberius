@@ -41,6 +41,12 @@ There is a short [video](media/tiberius-desktop.mp4) too, to see the wallpaper m
 
 ![Login screen](media/sddm-login.png)
 
+Shows your profile picture (System Settings > Users). Colour sets: **Tiberius** (teal and orange), **Crimson**
+(red and amber), **Ice** (blue and white) and **Toxic** (green and yellow). The installer asks; or set `colors=`
+(or your own `primary=` and `accent=`) in `/usr/share/sddm/themes/Tiberius/theme.conf`.
+
+![Login colour sets: Crimson, Ice, Toxic and your own colours](media/sddm-colour-sets.png)
+
 ## Installing
 
 You need Plasma 6, Kvantum, Aurorae and Qt Multimedia (for the moving wallpaper).
@@ -99,6 +105,11 @@ Click **Watch > Custom > Releases** at the top of this page to get an email when
 
 ### Changes
 
+- **1.6** Fixed: on scaled screens (like 2560x1600 at 150% or 200%) the window buttons showed four small
+  copies of each button. HUD icons in the desktop and panel right-click menus (Icons submenu, Create New, Desktop
+  and Wallpaper, Display Configuration, Show Alternatives, Locked). The SDDM login screen shows your profile
+  picture and comes in four colour sets: Tiberius, Crimson, Ice and Toxic (or your own two colours).
+  Thanks to everyone who reported these.
 - **1.5** The installer no longer replaces your panels and desktop widgets unless you ask it to: keeping
   your own layout is now the default, and the Tiberius panel is an option. A dated copy of your layout is
   saved on every run. Thanks to the user who reported it. All Tiberius parts now share one version number.
@@ -119,7 +130,10 @@ Click **Watch > Custom > Releases** at the top of this page to get an email when
 
 - So far it has only been tested on Fedora with Plasma 6.8. If it breaks on yours, open an issue and tell me what happened.
 - The panel is made for 44 px or more, at the bottom or on the left.
-- Firefox, VSCode and a few others draw their own windows, so they won't change.
+- Firefox and Chrome draw their own title bar. To give them the Tiberius window frame:
+  - **Firefox:** menu > More tools > Customize Toolbar… > tick **Title Bar** (bottom left)
+  - **Chrome:** Settings > Appearance > turn on **Use system title bar and borders**
+- VSCode and a few other apps draw their own windows, so they won't change.
 
 The scripts that generate everything are in [source/Tools](source/Tools).
 

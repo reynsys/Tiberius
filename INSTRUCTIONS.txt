@@ -38,7 +38,10 @@ GO BACK
 GOOD TO KNOW
     - Nothing is installed system-wide (except with --login-screen); no password is
       needed for the theme itself.
-    - Firefox, VSCode and some other apps draw their own windows and keep their look.
+    - Firefox and Chrome draw their own title bar. To give them the Tiberius window frame:
+        Firefox: menu > More tools > Customize Toolbar... > tick "Title Bar" (bottom left)
+        Chrome:  Settings > Appearance > turn on "Use system title bar and borders"
+      VSCode and some other apps also draw their own windows and keep their look.
     - Still picture instead of the moving one? The installer tells you at the end.
       Install the multimedia package from step 1 and run  bash install.sh  again.
     - The video pauses while a window is maximised or full screen, to save power.

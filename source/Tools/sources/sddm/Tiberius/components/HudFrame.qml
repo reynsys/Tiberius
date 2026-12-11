@@ -8,7 +8,7 @@ Item {
     property real cut: 16
     property real line: 1.6
     property color stroke: "#22d3c5"
-    property color fill: Qt.rgba(0.133, 0.827, 0.773, 0.06)
+    property color fill: Qt.rgba(stroke.r, stroke.g, stroke.b, 0.06)
     property color accent: "#f28c38"
     property color bright: "#3fe0d0"
     property bool ticks: true
@@ -42,7 +42,7 @@ Item {
             PathLine { x: f.width - 6; y: 5 }
         }
         ShapePath {                                   // dash ticks bottom-left
-            strokeColor: f.ticks ? Qt.rgba(0.133, 0.827, 0.773, 0.7) : "transparent"; strokeWidth: f.line; fillColor: "transparent"
+            strokeColor: f.ticks ? Qt.rgba(f.stroke.r, f.stroke.g, f.stroke.b, 0.7) : "transparent"; strokeWidth: f.line; fillColor: "transparent"
             startX: 6; startY: f.height - 5
             PathLine { x: 12; y: f.height - 5 }
             PathMove { x: 16; y: f.height - 5 }

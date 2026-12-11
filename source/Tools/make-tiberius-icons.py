@@ -204,6 +204,15 @@ ACTIONS = [
     ("mail-send", "send"), ("mail-reply-sender", "reply"), ("mail-forward", "forward"),
     ("mail-message-new", "edit_square"), ("insert-image", "image"), ("insert-link", "link"),
     ("view-calendar", "calendar_month"), ("download", "download"), ("upload-media", "upload"),
+    # desktop / panel right-click menus (Icons submenu, Create New, panel menu), 1.6
+    ("transform-scale", "photo_size_select_large"), ("object-rows", "table_rows"),
+    ("object-columns", "view_column"), ("align-horizontal-left", "align_horizontal_left"),
+    ("object-locked", "lock"), ("lock", "lock"), ("object-unlocked", "lock_open"), ("unlock", "lock_open"),
+    ("widget-alternatives", "swap_horiz"), ("edit-link", "link"), ("dashboard-show", "dashboard"),
+    ("show-background", "desktop_windows"), ("window-pin", "keep"), ("get-hot-new-stuff", "download"),
+    ("delete", "delete"), ("edit-delete-remove", "delete"), ("documentinfo", "info"),
+    ("open-for-editing", "edit"), ("user", "person"), ("view-calendar-day", "today"),
+    ("go-jump-today", "today"), ("manage-containments", "view_quilt"),
 )] + [(r"", None)]
 
 # folders keep a folder outline; the place's own glyph becomes a small emblem
@@ -288,6 +297,12 @@ def main(gdir, dst):
     # the Start menu's History / Frequently Used tabs show them as place icons
     table["places"].update({"document-open-recent": "history", "folder-open-recent": "schedule",
                             "tag": "sell", "view-history": "history", "clock": "schedule"})
+    # System Settings pages that Plasma's desktop menu shows ("Desktop and Wallpaper",
+    # "Display Configuration"); Breeze keeps them under preferences/, 1.6
+    table["preferences"] = {}
+    for n, g in (("preferences-desktop-wallpaper", "wallpaper"), ("preferences-desktop-display", "monitor"),
+                 ("preferences-desktop-display-randr", "monitor")):
+        table["preferences"][n] = table["preferences"][n + "-symbolic"] = g
     for c in ("preferences", "actions", "devices"):
         table["status"].update({n: pick(n, STATUS) for n in breeze_names(c, True)
                                 if re.search(r"brightness|night-light|redshift|^notifications?($|-)", n)})
@@ -340,10 +355,10 @@ def main(gdir, dst):
 
     ctxname = {"apps": "Applications", "places": "Places", "mimetypes": "MimeTypes", "devices": "Devices",
                "categories": "Categories", "status": "Status",
-               "actions": "Actions"}
+               "actions": "Actions", "preferences": "Applications"}
     lines = ["[Icon Theme]", "Name=Tiberius",
              "Comment=Sharp HUD icons in Tiberius teal and orange (glyphs: Material Symbols Sharp, Apache-2.0)",
-             "Inherits=breeze-dark,breeze,hicolor", "Example=folder", "FollowsColorScheme=false",
+             "Inherits=breeze-dark,breeze,Adwaita,hicolor", "Example=folder", "FollowsColorScheme=false",
              "DesktopDefault=48", "PanelDefault=32",
              "Directories=" + ",".join(d for d, _, _ in dirs), ""]
     for d, ctx, size in dirs:

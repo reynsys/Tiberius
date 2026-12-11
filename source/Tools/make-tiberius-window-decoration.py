@@ -141,12 +141,15 @@ class Sheet(ps.Sheet):
                           f'<g transform="translate(0 {self.y})">{body}</g></g>')
         self.y += h + 10
 
-    def save(self, path):
+    def save(self, path, tile=True):
+        # Buttons must NOT carry hint-tile-center: with display scaling (e.g. 200% on 2560x1600)
+        # KWin would tile the 28x22 picture 2x2 and show four small buttons instead of one.
         w = CL + M + CR + 20
         with open(path, "w") as f:
             f.write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{self.y + 10}" viewBox="0 0 {w} {self.y + 10}">\n'
                     + "\n".join(self.parts) + f'\n<rect id="hint-stretch-borders" x="{w - 6}" y="0" width="4" height="4" fill-opacity="0.001"/>\n'
-                    + f'<rect id="hint-tile-center" x="{w - 6}" y="8" width="4" height="4" fill-opacity="0.001"/>\n</svg>\n')
+                    + (f'<rect id="hint-tile-center" x="{w - 6}" y="8" width="4" height="4" fill-opacity="0.001"/>\n' if tile else "")
+                    + '</svg>\n')
 
 
 def decoration(path):
@@ -198,7 +201,7 @@ def button(path, name):
     sh = Sheet()
     for k, body in st.items():
         sh.single(k + "-center", BW, BH, body)
-    sh.save(path)
+    sh.save(path, tile=False)
 
 
 RC = f"""[General]

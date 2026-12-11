@@ -49,13 +49,27 @@ login_screen() {
     fi
     if ! has_plm; then
         has_sddm || { echo "No Plasma Login Manager or SDDM found, so the login screen was left as it is."; return 1; }
+        # colour set for the login screen; TIBERIUS_LOGIN_COLOURS=Tiberius|Crimson|Ice|Toxic skips the question
+        COLOURS=${TIBERIUS_LOGIN_COLOURS:-}
+        if [ -t 0 ] && [ -z "$COLOURS" ]; then
+            echo "Login screen colours:"
+            echo "  1) Tiberius - teal and orange"
+            echo "  2) Crimson  - red and amber"
+            echo "  3) Ice      - blue and white"
+            echo "  4) Toxic    - green and yellow"
+            read -r -p "Choose 1, 2, 3 or 4 [1]: " a
+            case "$a" in 2) COLOURS=Crimson ;; 3) COLOURS=Ice ;; 4) COLOURS=Toxic ;; esac
+        fi
+        case "$COLOURS" in Crimson|Ice|Toxic) ;; *) COLOURS=Tiberius ;; esac
         echo "Installing the Tiberius SDDM login theme (needs your password)..."
         sudo sh -c "set -e; mkdir -p /usr/share/sddm/themes /etc/sddm.conf.d; rm -rf /usr/share/sddm/themes/Tiberius
             tar xzf files/Tiberius-sddm.tar.gz -C /usr/share/sddm/themes --no-same-owner
+            sed -i 's/^colors=.*/colors=$COLOURS/' /usr/share/sddm/themes/Tiberius/theme.conf
             printf '[Theme]\\nCurrent=Tiberius\\n' > /etc/sddm.conf.d/zz-tiberius.conf
             chmod -R a+rX /usr/share/sddm/themes/Tiberius /etc/sddm.conf.d/zz-tiberius.conf" \
             || { echo "Nothing was changed."; return 1; }
-        echo "Login screen: Tiberius (SDDM). You will see it the next time you log out."
+        echo "Login screen: Tiberius (SDDM), colours: $COLOURS. You will see it the next time you log out."
+        echo "It shows your profile picture (System Settings > Users). Other colours: run  bash install.sh --login-screen"
         echo "To undo:   bash install.sh --login-screen remove"
         return
     fi
