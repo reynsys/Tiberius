@@ -128,7 +128,7 @@ if [ "$1" = "--uninstall" ]; then
     [ -f "$BACKUP/.absent-kvantum.kvconfig" ] && rm -f "$CONF/Kvantum/kvantum.kvconfig"
     rm -rf "$DATA/icons/Tiberius" "$DATA/icons/Tiberius-cursors" "$HOME/.icons/Tiberius-cursors" \
         "$DATA/plasma/desktoptheme/Tiberius" "$DATA/plasma/look-and-feel/org.tiberius.desktop" \
-        "$DATA/plasma/plasmoids/org.tiberius.clock" "$DATA/plasma/plasmoids/org.tiberius.keyboard" \
+        "$DATA/plasma/plasmoids/org.tiberius.clock" "$DATA/plasma/plasmoids/org.tiberius.keyboard" "$DATA/plasma/plasmoids/org.tiberius.astro" \
         "$DATA/aurorae/themes/Tiberius" "$CONF/Kvantum/Tiberius" "$DATA/color-schemes/Tiberius.colors" \
         "$DATA/wallpapers/Tiberius" "$DATA/konsole/Tiberius.colorscheme" "$DATA/konsole/Tiberius.profile" "$BACKUP" "${XDG_CACHE_HOME:-$HOME/.cache}"/plasma_theme_Tiberius*.kcache
     reload
@@ -207,7 +207,7 @@ cp files/Tiberius.colors "$DATA/color-schemes/"
 cp files/Tiberius-wallpaper.png "$DATA/wallpapers/Tiberius/tiberius-hud.png"
 cp files/Tiberius-wallpaper-video.webm "$DATA/wallpapers/Tiberius/tiberius-hud.webm"
 ln -sfn "$DATA/icons/Tiberius-cursors" "$HOME/.icons/Tiberius-cursors"
-for w in clock keyboard; do
+for w in clock keyboard astro; do
     d="$DATA/plasma/plasmoids/org.tiberius.$w"; rm -rf "$d"; mkdir -p "$d"; tar xzf "files/org.tiberius.$w.tar.gz" -C "$d"
 done
 # Video wallpaper add-on (Smart Video Wallpaper Reborn, GPL 2+). Kept as is if you already have it.

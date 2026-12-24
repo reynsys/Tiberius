@@ -16,10 +16,11 @@ There is a short [video](media/tiberius-desktop.mp4) too, to see the wallpaper m
 - Window decoration with the cut corners
 - Panel, start menu and popups to match
 - Kvantum style for buttons, tabs, menus and so on
-- Icons for folders, files and the system tray. Apps keep their own icons: I tried replacing them
+- Icons for folders, files, weather and the system tray. Apps keep their own icons: I tried replacing them
   and couldn't tell which one was which
 - Cursors
 - Clock for the panel (with a calendar) and a HUD desktop clock with moon phase, mission time and day and year cycles; keyboard layout indicator
+- Tiberius Astrometrics desktop widget: where the Sun, the Moon and the planets are right now (see below)
 - HUD icons in app toolbars (back, forward, save, print, find, zoom, settings and more)
 - A ready-made panel at the bottom, or on the left side if you prefer a vertical panel
 - Splash screen: the HUD powers up while Plasma starts
@@ -32,6 +33,16 @@ There is a short [video](media/tiberius-desktop.mp4) too, to see the wallpaper m
 ![Windows](media/tiberius-2-windows.png)
 
 ![App style](media/app-style.png)
+
+### Tiberius Astrometrics
+
+![Tiberius Astrometrics](media/astrometrics.png)
+
+A desktop widget for the night sky: distance and light time to the Sun, the Moon and the planets, how high they
+are in the sky where you live, which ones you can see right now and when they next rise or set, plus sunrise,
+sunset, how much of the Moon is lit and the next full or new moon. The map shows which way each planet is from
+the Sun. Everything is worked out on your computer, no internet needed. Add it from **Add or Manage Widgets**
+(search "Tiberius"), then right-click > Configure to set your town's latitude and longitude.
 
 ### Cursors
 
@@ -105,6 +116,10 @@ Click **Watch > Custom > Releases** at the top of this page to get an email when
 
 ### Changes
 
+- **1.8** New desktop widget: Tiberius Astrometrics (Sun, Moon and planets: distance, light time, height in the
+  sky, what you can see now, next rise and set, sunrise and sunset, moon phase, solar system map). New HUD weather
+  icons for the weather widget: the same sun, moon, cloud, rain and snow pictures you know, in Tiberius colours
+  and set in the HUD plate, for every weather (day and night).
 - **1.7** New HUD desktop clock: add the Tiberius Clock to the desktop for a turning HUD ring with seconds,
   minutes and hours, plus mission time (how long the computer has been on), week, day of the year, the moon's
   phase, and day and year cycles. It grows with the widget, has its own settings (time format, orange or teal

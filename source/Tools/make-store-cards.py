@@ -82,12 +82,13 @@ def main(dst, sddm_png=None):
     P = lambda n: Image.open(os.path.join(PICS, n))
     widgets = P("08-widgets.png")
     products = {
-        "icons": (P("07-icons.png"), "ICONS", "SHARP HUD ICONS  ·  FOLDERS  ·  FILE TYPES  ·  DEVICES  ·  MENUS"),
+        "icons": (P("07-icons.png"), "ICONS", "SHARP HUD ICONS  ·  FOLDERS  ·  FILE TYPES  ·  WEATHER  ·  MENUS"),
         "cursors": (P("05-cursors.png"), "CURSORS", "CUT-CORNER HUD CURSOR SET"),
         "window-decoration": (P("12-windows.png"), "WINDOW DECORATION", "CUT CORNERS  ·  HUD BUTTONS  ·  ACTIVE + INACTIVE WINDOW"),
         "kvantum": (P("13-app-style.png"), "KVANTUM APP STYLE", "INSIDE APPS  ·  TABS  ·  CHECKBOXES  ·  BUTTONS  ·  DROP-DOWNS"),
         "plasma-style": (P("11-plasma-style.png"), "PLASMA STYLE", "PANEL  ·  POPUPS  ·  CALENDAR  ·  SYSTEM TRAY"),
         "clock": (P("14-desktop-clock.png"), "CLOCK", "HUD DESKTOP CLOCK  ·  MOON  ·  PANEL CLOCK + CALENDAR"),
+        "astro": (P("15-astrometrics.png"), "ASTROMETRICS", "SUN  ·  MOON  ·  PLANETS  ·  DISTANCE  ·  RISE AND SET"),
         "keyboard": (widgets.crop((585, 0, 700, widgets.height)), "KEYBOARD LAYOUT", "LAYOUT INDICATOR FOR THE PANEL"),
         "konsole": (P("09-konsole.png"), "KONSOLE", "TERMINAL COLOUR SCHEME"),
         "colors": (colors_panel(), "COLOURS", "DARK COLOUR SCHEME IN TEAL AND ORANGE"),
@@ -99,6 +100,8 @@ def main(dst, sddm_png=None):
     for key, (item, title, sub) in products.items():
         card(item, title, sub, 1920, 1080, os.path.join(dst, key + "-card.png"))
         logo_item = item.crop((0, 0, item.height, item.height)) if key == "clock" else item   # clock logo: the ring
+        if key == "astro":
+            logo_item = item.crop((0, 64, 292, 356))                                           # astro logo: the map
         card(logo_item, title, sub, 1024, 1024, os.path.join(dst, key + "-logo.png"), crop=key not in ("colors", "plasma-style"))
     # main page (Tiberius global theme): a SQUARE first picture. KDE's Get New dialog (KNewStuff 6.33) puts wide pictures
     # at the top of a square box with a centred white backing, which shows as a white band under them.

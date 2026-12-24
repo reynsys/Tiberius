@@ -24,6 +24,7 @@ VERSION = open(os.path.join(here, "VERSION")).read().strip()   # ONE version for
 # Stamp it into the source files that carry their own version (widgets, SDDM theme)
 for f, pat, rep in [(os.path.join(root, "Widgets/org.tiberius.clock/metadata.json"), r'"Version": "[^"]*"', '"Version": "%s"'),
                     (os.path.join(root, "Widgets/org.tiberius.keyboard/metadata.json"), r'"Version": "[^"]*"', '"Version": "%s"'),
+                    (os.path.join(root, "Widgets/org.tiberius.astro/metadata.json"), r'"Version": "[^"]*"', '"Version": "%s"'),
                     (os.path.join(here, "sources/sddm/Tiberius/metadata.desktop"), r"(?m)^Version=.*$", "Version=%s")]:
     s = open(f).read(); open(f, "w").write(re.sub(pat, rep % VERSION, s, count=1))
 DEPENDENCIES = ["kns://plasma-themes.knsrc/api.kde-look.org/2382892", "kns://colorschemes.knsrc/api.kde-look.org/2382893",
@@ -52,7 +53,7 @@ pack("Tiberius-sddm", W("sddm/Tiberius"))
 # Firefox / Thunderbird themes: uploaded to addons.mozilla.org / addons.thunderbird.net, not the KDE Store
 subprocess.run([sys.executable, os.path.join(here, "make-tiberius-mozilla.py"), os.path.join(root, "Release", "mozilla")],
                check=True, stdout=subprocess.DEVNULL)
-for w in ("clock", "keyboard"):
+for w in ("clock", "keyboard", "astro"):
     src = os.path.join(root, "Widgets", "org.tiberius." + w)
     write(os.path.join(src, "contents/fonts/OFL.txt"), OFL)
     shutil.make_archive(os.path.join(out, f"org.tiberius.{w}"), "zip", src)

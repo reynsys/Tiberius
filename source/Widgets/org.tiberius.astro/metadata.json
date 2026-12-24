@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{"Name": "Rey Osman"}],
+        "Category": "Astronomy",
+        "Description": "HUD sky panel: where the Sun, Moon and planets are, how far, and when they rise and set",
+        "Icon": "weather-clear-night",
+        "Id": "org.tiberius.astro",
+        "License": "GPL-3.0-or-later",
+        "Name": "Tiberius Astrometrics",
+        "Version": "1.8"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

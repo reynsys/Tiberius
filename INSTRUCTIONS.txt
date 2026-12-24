@@ -22,6 +22,11 @@ INSTALL
     ~/.local/share/tiberius-layout-copies.
 
  4. Optional:
+    - Desktop widgets: right-click the desktop > Add or Manage Widgets and search
+                "Tiberius". Tiberius Clock is the big HUD clock (moon, mission time),
+                Tiberius Astrometrics shows the Sun, Moon and planets: distance, height
+                in the sky, what you can see now and when they rise and set. Right-click
+                it > Configure to set your town's latitude and longitude.
     - Login screen: in the same terminal type   bash install.sh --login-screen
                 (asks for your password). Then System Settings > Login Screen:
                 pick the Tiberius wallpaper, click "Apply Plasma Settings...", then Apply.

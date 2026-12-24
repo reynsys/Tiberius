@@ -7,7 +7,8 @@ bar top-right, tick marks bottom-left. Small sizes (16/22/24 px) get the plain
 glyph without the plate so they stay readable.
 
 Covers: every folder/place, file type, device and category name that Breeze has,
-plus tray/status icons and the Start menu's power buttons.
+plus tray/status icons, the Start menu's power buttons and the weather icons
+(Tools/tiberius_weather.py).
 Applications and games are never touched: they keep their own icons.
 Anything not covered falls back to Breeze Dark.
 
@@ -340,6 +341,12 @@ def main(gdir, dst):
                 with open(os.path.join(dst, str(size), ctx, name + ".svg"), "w") as f:
                     f.write(small_icon(p, size))
             written += 1
+
+    # Weather (1.8): Breeze-like pictures in Tiberius colours, in the middle of the HUD plate
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import tiberius_weather
+    weather = tiberius_weather.write(dst, BREEZE, small_sizes)
+    written += weather * 2
 
     # The system tray's expand arrow (and a few Kirigami arrows) use these names. Plain sharp
     # teal chevrons, no plate, so they also sit well inside apps that use them.
