@@ -159,9 +159,10 @@ def decoration(path):
     W, H = CL + M + CR - 2 * P, CT + M + CB - 2 * P
     pts, _ = ps.cut_polygon(W, H, {"tl": CUT_TL, "br": CUT_BR})
     sh.nine("mask", [([(x + P, y + P) for x, y in pts], "#000", 1)])
-    for name, body, line in (("decoration-maximized", "#13222b", TEAL), ("decoration-maximized-inactive", "#10171c", "#3c5560")):
-        sh.single(name + "-center", 40, TITLE - 4, f'<rect width="40" height="{TITLE - 4}" fill="{body}"/>'
-                  f'<rect y="{TITLE - 5.4}" width="40" height="1.4" fill="{line}" fill-opacity="0.8"/>')
+    for name, body in (("decoration-maximized", "#13222b"), ("decoration-maximized-inactive", "#10171c")):
+        # Plain colour only: KWin repeats this strip, and at 150%/200% it repeats it in height too, so a
+        # line drawn in it showed up a second time across the window buttons (fixed in 1.7).
+        sh.single(name + "-center", 40, TITLE - 4, f'<rect width="40" height="{TITLE - 4}" fill="{body}"/>')
     sh.save(path)
 
 

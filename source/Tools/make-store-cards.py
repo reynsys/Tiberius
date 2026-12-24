@@ -2,6 +2,7 @@
 """KDE Store pictures, one set per product: the item itself on a dark Tiberius HUD card.
   <key>-card.png   1920x1080, first gallery picture
   <key>-logo.png   1024x1024, product logo (the store uses it as the Discover / Get New thumbnail)
+  main-logo.png    1024x1024, logo of the main Tiberius page (the desktop on a HUD card)
 The second gallery picture of every product is the wallpaper (Wallpapers/tiberius-hud.png).
 Usage: make-store-cards.py <output folder> [sddm preview png]"""
 import os, sys
@@ -86,7 +87,7 @@ def main(dst, sddm_png=None):
         "window-decoration": (P("12-windows.png"), "WINDOW DECORATION", "CUT CORNERS  ·  HUD BUTTONS  ·  ACTIVE + INACTIVE WINDOW"),
         "kvantum": (P("13-app-style.png"), "KVANTUM APP STYLE", "INSIDE APPS  ·  TABS  ·  CHECKBOXES  ·  BUTTONS  ·  DROP-DOWNS"),
         "plasma-style": (P("11-plasma-style.png"), "PLASMA STYLE", "PANEL  ·  POPUPS  ·  CALENDAR  ·  SYSTEM TRAY"),
-        "clock": (widgets.crop((690, 0, widgets.width, widgets.height)), "CLOCK", "ORANGE DIGITS  ·  CALENDAR POPUP"),
+        "clock": (P("14-desktop-clock.png"), "CLOCK", "HUD DESKTOP CLOCK  ·  MOON  ·  PANEL CLOCK + CALENDAR"),
         "keyboard": (widgets.crop((585, 0, 700, widgets.height)), "KEYBOARD LAYOUT", "LAYOUT INDICATOR FOR THE PANEL"),
         "konsole": (P("09-konsole.png"), "KONSOLE", "TERMINAL COLOUR SCHEME"),
         "colors": (colors_panel(), "COLOURS", "DARK COLOUR SCHEME IN TEAL AND ORANGE"),
@@ -97,7 +98,12 @@ def main(dst, sddm_png=None):
     }
     for key, (item, title, sub) in products.items():
         card(item, title, sub, 1920, 1080, os.path.join(dst, key + "-card.png"))
-        card(item, title, sub, 1024, 1024, os.path.join(dst, key + "-logo.png"), crop=key not in ("colors", "plasma-style"))
+        logo_item = item.crop((0, 0, item.height, item.height)) if key == "clock" else item   # clock logo: the ring
+        card(logo_item, title, sub, 1024, 1024, os.path.join(dst, key + "-logo.png"), crop=key not in ("colors", "plasma-style"))
+    # main page (Tiberius global theme): a SQUARE first picture. KDE's Get New dialog (KNewStuff 6.33) puts wide pictures
+    # at the top of a square box with a centred white backing, which shows as a white band under them.
+    card(P("01-desktop.png"), "GLOBAL THEME", "WHOLE DESKTOP  ·  ONE CLICK  ·  SCI-FI HUD", 1024, 1024,
+         os.path.join(dst, "main-logo.png"), crop=False)
     print("store cards ->", dst)
 
 

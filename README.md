@@ -19,7 +19,7 @@ There is a short [video](media/tiberius-desktop.mp4) too, to see the wallpaper m
 - Icons for folders, files and the system tray. Apps keep their own icons: I tried replacing them
   and couldn't tell which one was which
 - Cursors
-- Clock with a calendar, and a keyboard layout indicator
+- Clock for the panel (with a calendar) and a HUD desktop clock with moon phase, mission time and day and year cycles; keyboard layout indicator
 - HUD icons in app toolbars (back, forward, save, print, find, zoom, settings and more)
 - A ready-made panel at the bottom, or on the left side if you prefer a vertical panel
 - Splash screen: the HUD powers up while Plasma starts
@@ -105,6 +105,11 @@ Click **Watch > Custom > Releases** at the top of this page to get an email when
 
 ### Changes
 
+- **1.7** New HUD desktop clock: add the Tiberius Clock to the desktop for a turning HUD ring with seconds,
+  minutes and hours, plus mission time (how long the computer has been on), week, day of the year, the moon's
+  phase, and day and year cycles. It grows with the widget, has its own settings (time format, orange or teal
+  digits, seconds, ring animation) and turns into the calendar when clicked. Fixed: on scaled screens a
+  maximised window showed the title line across the window buttons. HUD icons for NFC. Thanks for the reports!
 - **1.6** Fixed: on scaled screens (like 2560x1600 at 150% or 200%) the window buttons showed four small
   copies of each button. HUD icons in the desktop and panel right-click menus (Icons submenu, Create New, Desktop
   and Wallpaper, Display Configuration, Show Alternatives, Locked). The SDDM login screen shows your profile
