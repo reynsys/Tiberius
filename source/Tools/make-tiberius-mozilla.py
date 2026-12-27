@@ -5,7 +5,7 @@ addons.thunderbird.net). Colours from Tiberius.colors; all artwork is drawn here
 Usage: make-tiberius-mozilla.py <output folder> [--png]
   -> Tiberius-firefox.xpi, Tiberius-thunderbird.xpi and theme-firefox/ (the unpacked theme, for testing)
 Pictures are drawn at twice the size and wrapped in SVG files, so they stay sharp on scaled screens (150%, 200%).
---png writes plain 1x PNG files instead, in case a store refuses SVG theme pictures.
+--still leaves out the moving parts. --png writes plain 1x PNG files instead, in case a store refuses SVG theme pictures.
 
 Layout of the top area, in Firefox's own pixels (default density):
   y 0-7    top band: the rails, above the tabs at any window width
@@ -15,12 +15,14 @@ Layout of the top area, in Firefox's own pixels (default density):
   y 88-    bookmarks bar, when shown
 The toolbar and the open tab are see-through, so the HUD grid and the panels show behind them.
 """
-import base64, io, json, os, subprocess, sys, tempfile, zipfile
-from PIL import Image, ImageDraw, ImageFont
+import base64, io, json, math, os, subprocess, sys, tempfile, zipfile
+from multiprocessing import get_context
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 PNG_ONLY = "--png" in sys.argv
+STILL = "--still" in sys.argv
 out = args[0]; os.makedirs(out, exist_ok=True)
 VERSION = open(os.path.join(HERE, "VERSION-mozilla")).read().strip()   # own number line, not the KDE one
 FONT = next(p for p in (os.path.join(HERE, "sources/fonts/Oxanium.ttf"), os.path.join(HERE, "Oxanium.ttf"),
@@ -148,6 +150,8 @@ def ruler(a, x0, x1, y, every=6, col=TEAL, alpha=0.5, long_every=5):
         a.line([(x + 0.5, y), (x + 0.5, y + (4 if i % long_every == 0 else 2))], col, alpha, 1)
 
 
+BARS = [5, 9, 7, 12, 10, 15, 11, 8, 14, 17, 11]
+
 # ---- the pictures ----------------------------------------------------------------------------------------
 
 def right_panel():
@@ -172,17 +176,19 @@ def right_panel():
     a.poly(frame, TEAL, 0.045, TEAL, 0.32, 1)
     a.line([(x1 + 3, y0 + 2), (x1 + 3, y1 - c - 3)], ORANGE, 0.85, 2)                 # orange edge mark
     a.line([(x0 - 3, y0 + c + 3), (x0 - 3, y1 - 2)], TEAL_L, 0.45, 1.5)
-    for i in range(4):                                                               # chevrons, pointing out
-        a.line([(x1 - 46 + i * 8, y0 + 8), (x1 - 40 + i * 8, (y0 + y1) / 2), (x1 - 46 + i * 8, y1 - 8)],
-               ORANGE if i == 3 else TEAL_L, 0.85 if i == 3 else 0.25 + i * 0.15, 1.6)
+    if STILL:
+        for i in range(4):                                                               # chevrons, pointing out
+            a.line([(x1 - 46 + i * 8, y0 + 8), (x1 - 40 + i * 8, (y0 + y1) / 2), (x1 - 46 + i * 8, y1 - 8)],
+                   ORANGE if i == 3 else TEAL_L, 0.85 if i == 3 else 0.25 + i * 0.15, 1.6)
     lx = x1 - 182                                                                    # logo and name
     a.logo(lx, y0 + 4, 20, 0.9)
     a.text(lx + 27, y0 + 12, "TIBERIUS", 10.5, PALE, 0.8, spacing=2.2)
     a.text(lx + 27, y0 + 24, "NAV-LINK // ONLINE", 7.5, TEAL_L, 0.6, spacing=1.1)
     cx, cy, r = lx - 24, (y0 + y1) / 2, 9                                            # ring gauge
     a.arc(cx, cy, r, 0, 360, TEAL, 0.22, 1.3)
-    a.arc(cx, cy, r, 200, 470, TEAL_L, 0.7, 2)
-    a.arc(cx, cy, r + 4, 290, 340, ORANGE, 0.85, 1.6)
+    if STILL:
+        a.arc(cx, cy, r, 200, 470, TEAL_L, 0.7, 2)
+        a.arc(cx, cy, r + 4, 290, 340, ORANGE, 0.85, 1.6)
     a.rect(cx - 2, cy - 2, 4, 4, ORANGE, 0.85)
     tx = cx - 150                                                                    # data columns
     a.text(tx, y0 + 12, "SYS", 7.5, TEAL, 0.4, spacing=1)
@@ -192,7 +198,7 @@ def right_panel():
     a.text(tx + 88, y0 + 12, "TBR-07", 7.5, ORANGE, 0.75, spacing=1)
     a.text(tx + 88, y0 + 23, "MK-IV", 7.5, TEAL_L, 0.45, spacing=1)
     gx = x0 + 10                                                                     # bar graph, fading left
-    for i, hgt in enumerate([5, 9, 7, 12, 10, 15, 11, 8, 14, 17, 11]):
+    for i, hgt in enumerate(BARS if STILL else []):
         a.rect(gx + i * 6, y1 - 5 - hgt, 4, hgt, ORANGE if i == 9 else TEAL,
                0.7 if i == 9 else 0.12 + i * 0.03)
     a.line([(gx - 3, y1 - 4.5), (gx + 66, y1 - 4.5)], TEAL, 0.35, 1)
@@ -201,10 +207,6 @@ def right_panel():
     a.rect(R(700), 39, 120, 2.5, ORANGE, 0.9)
     a.rect(R(560), 39.5, 14, 1.5, ORANGE, 0.7)
     a.rect(R(540), 39.5, 14, 1.5, ORANGE, 0.45)
-    # toolbar row: small readouts between the address bar and the buttons on the right
-    for i in range(3):
-        a.rect(R(222) + i * 8, 58, 5, 16, TEAL_L if i < 2 else ORANGE, 0.5 if i < 2 else 0.8)
-    a.line([(R(196), 57), (R(190), 57), (R(190), 75), (R(196), 75)], TEAL, 0.6, 1.2)
     a.line([(R(8), 48), (R(3), 48), (R(3), 84)], TEAL, 0.5, 1.2)
     return a
 
@@ -229,21 +231,29 @@ def left_panel():
     # small bracket at the left end of the tab row (the first tab starts here when Firefox's title bar is on)
     a.line([(1, 12), (1, 36)], TEAL_L, 0.5, 1.2)
     a.rect(0, 19, 3, 10, ORANGE, 0.9)
-    # bracket down the left edge of the toolbar
-    a.line([(1, 46), (1, 86)], TEAL_L, 0.5, 1.2)
     # seam rail
     a.line([(0, 42), (40, 42), (46, 40), (520, 40), (526, 42), (700, 42)], TEAL_L, 0.7, 1.2)
     a.rect(60, 39, 70, 2.5, ORANGE, 0.85)
     segment_meter(a, 150, 39.5, 10, 6, 0, step=9, w=6, h=1.5, alpha=0.7)
     a.rect(330, 39.5, 40, 2, TEAL_L, 0.75); a.rect(600, 39, 50, 2.5, ORANGE, 0.7)
-    # logo plate between the reload button (ends ~x 110) and the address bar (starts ~x 225): free in both
-    # title bar modes. Narrow windows move the address bar left over it, which is fine.
-    a.poly([(116, 52), (206, 52), (212, 58), (212, 80), (122, 80), (116, 74)], TEAL, 0.06, TEAL, 0.45, 1)
-    a.logo(121, 54, 24, 1.0)
-    a.text(150, 64, "TBR-01", 8, ORANGE, 0.95, spacing=1.2)
-    a.text(150, 75, "LINK", 7.5, TEAL_L, 0.7, spacing=1.6)
-    for i in range(2):
-        a.line([(186 + i * 7, 60), (191 + i * 7, 66), (186 + i * 7, 72)], TEAL_L, 0.45 + i * 0.35, 1.5)
+    # button console: a frame made for the toolbar buttons to sit in. One bay per button (Firefox's buttons are 36 px
+    # apart, the first bay starts at x 2). It has no closed right end: the rails fade out and slide under the address
+    # bar, so it fits with 3, 4, 5 or more buttons and at any window width.
+    T, B, N = 48, 84, 5
+    end = 2 + N * 36
+    a.poly([(2, T + 7), (9, T), (end, T), (end, B), (9, B), (2, B - 7)], TEAL, 0.10)
+    a.line([(end, T), (9, T), (2, T + 7), (2, B - 7), (9, B), (end, B)], TEAL_L, 1.0, 1.4)
+    for i in range(30):                                                      # the rails fade out to the right
+        for y in (T, B):
+            a.line([(end + i * 4, y), (end + i * 4 + 4, y)], TEAL_L, 1 - i / 30, 1.4)
+    for i in range(1, N + 1):                                                # dividers: short stubs, clear of the icons
+        x = 2 + i * 36
+        a.line([(x, T), (x, T + 7)], TEAL_L, 0.9, 1.3); a.line([(x, B), (x, B - 7)], TEAL_L, 0.9, 1.3)
+    for i in range(N):                                                       # a contact under each button
+        x = 2 + i * 36
+        a.rect(x + 11, B - 1.5, 14, 2.5, ORANGE if i == 0 else TEAL_L, (1.0 if i == 0 else 0.8) if STILL else 0.35)
+        a.rect(x + 15, T - 0.5, 6, 1.5, TEAL_L, 0.5)
+    a.line([(0.5, T + 12), (0.5, B - 12)], ORANGE, 0.9, 2)
     return a
 
 
@@ -308,12 +318,176 @@ def bottom_right():
     return a
 
 
+# ---- the moving parts: animated PNGs laid over the still pictures --------------------------------------------
+# Animated PNG on purpose: 30 steps a second cost far less processor time than animated SVG (which redraws 60 times
+# a second). Everything runs on whole numbers of turns per loop, so the loop closes without a jump. No flashing.
+SECONDS, FPS = 6, next((int(a[6:]) for a in sys.argv if a.startswith("--fps=")), 30)
+FRAMES = SECONDS * FPS
+
+
+def wave(t, turns=1, shift=0.0):
+    """Soft breathing between 0 and 1."""
+    return 0.5 + 0.5 * math.sin(2 * math.pi * (turns * t + shift))
+
+
+class Moving(Art):
+    """One frame. Lights are collected on one layer, which gets a blurred copy underneath as the glow."""
+
+    def __init__(self, w, h):
+        super().__init__(w, h)
+        self.lights = self._layer(); self.d = ImageDraw.Draw(self.lights)
+
+    def light(self, x, y, w, h, col, a=1.0):
+        self.d.rectangle((x * S, y * S, (x + w) * S - 1, (y + h) * S - 1), fill=self._c(col, max(0, min(1, a))))
+
+    def comet(self, pts, t, col=PALE, tail=46, w=1.8):
+        """A point of light with a fading tail, running along the line pts; t 0-1 = start to end."""
+        t %= 1
+        seg = [math.dist(p, q) for p, q in zip(pts, pts[1:])]; total = sum(seg)
+
+        def at(d):
+            for (p, q), n in zip(zip(pts, pts[1:]), seg):
+                if d <= n:
+                    return p[0] + (q[0] - p[0]) * d / n, p[1] + (q[1] - p[1]) * d / n
+                d -= n
+            return pts[-1]
+        head = t * (total + tail)                               # the tail runs out at the end before it starts again
+        for i in range(tail):
+            d = head - tail + i
+            if 0 <= d <= total - 1:
+                (x0, y0), (x1, y1) = at(d), at(d + 1)
+                self.d.line((x0 * S, y0 * S, x1 * S, y1 * S), fill=self._c(col, ((i + 1) / tail) ** 1.6), width=round(w * S))
+
+    def done(self):
+        glow = self.lights.filter(ImageFilter.GaussianBlur(3 * S))
+        glow.putalpha(glow.getchannel("A").point(lambda v: min(255, int(v * 2.6))))
+        self._put(glow); self._put(self.lights)
+        return self.im.resize((self.w, self.h), Image.LANCZOS)
+
+
+def moving_left(t):
+    a = Moving(700, 90); T, B, N = 48, 84, 5; end = 2 + N * 36
+    a.comet([(40, 1), (43, 4.5), (300, 4.5), (303, 1)], t)                                        # top rail
+    a.comet([(540, 1), (543, 4.5), (660, 4.5), (663, 1)], t + 0.45, ORANGE)
+    a.comet([(0, 42), (40, 42), (46, 40), (520, 40), (526, 42), (700, 42)], t + 0.3, tail=70)     # seam
+    a.comet([(2, 66), (2, T + 7), (9, T), (end + 60, T)], t, tail=70, w=3.2)                        # button frame: two lights
+    a.comet([(2, 66), (2, B - 7), (9, B), (end + 60, B)], t, ORANGE, tail=70, w=3.2)                # part and run round it
+    for i in range(N):                                                                            # contacts, in turn
+        a.light(2 + i * 36 + 9, B - 2.5, 18, 3.5, ORANGE if i == 0 else PALE, wave(t, 2, -i / 7) ** 3)
+    a.light(0, T + 12, 2, B - T - 24, ORANGE, wave(t, 2))                                          # left edge marks
+    a.light(0, 19, 3, 10, ORANGE, wave(t, 2, 0.5))
+    for i in range(10):                                                                           # dashes, a running light
+        a.light(320 + i * 15, 3, 9, 1.6, TEAL_L, wave(t, 2, -i / 10) ** 5)
+    a.light(418.5, 14.5, 3, 3, ORANGE, wave(t, 3))
+    return a.done()
+
+
+def moving_centre(t):
+    W = 1000; a = Moving(W, 48); cx = W / 2
+    for sgn in (-1, 1):                                                                           # out from the middle
+        a.comet([(cx + sgn * 24, 5), (cx + sgn * 184, 5), (cx + sgn * 190, 1)], t, tail=40)
+        a.comet([(cx + sgn * 8, 41), (cx + sgn * 250, 41)], t + 0.5, tail=50)
+        for i in range(6):
+            x = cx + sgn * (210 + i * 7)
+            a.d.line((x * S, 5 * S, (x + 4 * sgn) * S, S), fill=a._c(TEAL_L, wave(t, 2, -i / 7) ** 3), width=round(1.4 * S))
+        a.light(cx + sgn * 160 - 1.5, 14.5, 3, 3, ORANGE, wave(t, 3, 0.25))
+    a.light(cx - 24, 0, 48, 3.5, ORANGE, wave(t, 2) * 0.9)
+    k = 3 + 2.2 * wave(t, 2, 0.5)                                                                 # the diamond breathes
+    a.d.polygon([((cx + dx * k) * S, (41 + dy * k) * S) for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0))], fill=a._c(ORANGE, 1))
+    return a.done()
+
+
+MASKS = {}
+
+
+def logo_lights(a, lx, y0, t):
+    """Logo and name: a light circles the logo, a gleam passes over the name, ONLINE breathes."""
+    if not MASKS:                                           # the same drawing calls as right_panel(), as masks
+        for k, f in (("logo", lambda m: m.logo(lx, y0 + 4, 20)),
+                     ("name", lambda m: m.text(lx + 27, y0 + 12, "TIBERIUS", 10.5, PALE, spacing=2.2)),
+                     ("link", lambda m: m.text(lx + 27, y0 + 24, "NAV-LINK // ONLINE", 7.5, PALE, spacing=1.1))):
+            m = Art(a.w, a.h); f(m); MASKS[k] = m.im.getchannel("A")
+    size = (a.w * S, a.h * S)
+
+    def lit(mask, shade, col):
+        l = Image.new("RGBA", size, a._c(col, 0)); l.putalpha(ImageChops.multiply(mask, shade))
+        a.lights.alpha_composite(l)
+    cx, cy = (lx + 10) * S, (y0 + 14.5) * S
+    shade = Image.new("L", size, 0); d = ImageDraw.Draw(shade)                                    # light circling, long tail
+    for i in range(90):
+        ang = 360 * 2 * t - i * 2.5
+        d.pieslice((cx - 40, cy - 40, cx + 40, cy + 40), ang - 2.7, ang, fill=int(255 * (1 - i / 90) ** 1.5))
+    lit(MASKS["logo"], shade, PALE)
+    k = wave(t, 2)                                                                                # the core glows
+    a.d.ellipse((cx - 1.8 * S, cy - 1.8 * S, cx + 1.8 * S, cy + 1.8 * S), fill=a._c(ORANGE, 0.25 + 0.55 * k))
+    shade = Image.new("L", size, 0); d = ImageDraw.Draw(shade)                                    # gleam over the name
+    g = lx + 10 + 130 * ((2 * t) % 1)
+    for i in range(-32, 33):
+        x = g * S + i
+        d.line((x + 6, (y0 + 2) * S, x - 6, (y0 + 14) * S), fill=int(255 * math.cos(i / 32 * math.pi / 2) ** 2), width=2)
+    lit(MASKS["name"], shade, "#ffffff")
+    shade = Image.new("L", size, 0); half = (lx + 27 + 56) * S                                    # ONLINE (second half)
+    ImageDraw.Draw(shade).rectangle((half, 0, size[0], size[1]), fill=int(255 * wave(t, 2, 0.25)))
+    lit(MASKS["link"], shade, TEAL_L)
+
+
+def moving_right(t):
+    W = 760; a = Moving(W, 90); R = lambda d: W - d
+    x0, x1, y0, y1 = R(610), R(140), 10, 38
+    lx = x1 - 182; cx, cy, r = lx - 24, 24, 9; tx = cx - 150
+    a.arc(cx, cy, r, 200 + 360 * t, 470 + 360 * t, TEAL_L, 0.8, 2)                                # ring gauge
+    a.arc(cx, cy, r + 4, 290 - 360 * t, 340 - 360 * t, ORANGE, 0.95, 1.6)
+    for i, b in enumerate(BARS):                                                                  # bar graph
+        h = max(3, min(18, b + 3.5 * math.sin(2 * math.pi * ((1 + i % 3) * t + i * 0.37))))
+        f = int(h); col, al = (ORANGE, 0.7) if i == 9 else (TEAL, 0.16 + i * 0.035)
+        a.rect(x0 + 10 + i * 6, y1 - 5 - f, 4, f, col, al)
+        a.rect(x0 + 10 + i * 6, y1 - 6 - f, 4, 1, col, al * (h - f))                               # part of a pixel: no hopping
+    for i in range(4):                                                                            # chevrons
+        on = wave(t, 2, -i / 6) ** 3
+        a.d.line([((x1 - 46 + i * 8 + d) * S, y * S) for d, y in ((0, y0 + 8), (6, cy), (0, y1 - 8))],
+                 fill=a._c(ORANGE if i == 3 else TEAL_L, 0.3 + 0.7 * on), width=round(1.6 * S), joint="curve")
+    for i in range(10):                                                                           # PWR meter fills and empties
+        a.light(tx + 27 + i * 5, y0 + 18, 3, 5, PALE, 0.75 * max(0, min(1, wave(t) * 11 - i)))
+    f = x0 + 7 + (x1 - x0 - 14) * t; fade = min(1, 6 * t, 6 * (1 - t))                            # scan beam over the panel
+    for i in range(44):
+        x = f - 44 + i
+        if x > x0 + 2:
+            a.rect(x, y0 + 1, 1, y1 - y0 - 2, TEAL_L, 0.22 * fade * (i / 44) ** 2)
+    a.rect(f, y0 + 1, 1.2, y1 - y0 - 2, PALE, 0.45 * fade)
+    a.comet([(R(640), 1), (R(637), 4.5), (R(340), 4.5), (R(337), 1)], t + 0.6)                    # top rail
+    for i in range(20):
+        a.light(R(300) + i * 11, 3, 7, 3, ORANGE if i < 4 else TEAL_L, wave(t, 2, -i / 20) ** 6)
+    a.comet([(R(760), 40), (R(160), 40), (R(154), 42), (R(0), 42)], t + 0.15, tail=70)            # seam
+    a.light(x1 + 2, y0 + 2, 2, y1 - y0 - 12, ORANGE, wave(t, 2))
+    logo_lights(a, lx, y0, t)
+    a.light(R(3), 1, 3, 9, ORANGE, wave(t, 2, 0.5))
+    return a.done()
+
+
+def save_moving(draw, path):
+    draw(0)                                                 # prepares the logo masks once, before the helpers start
+    with get_context("fork").Pool(4) as pool:
+        fr = pool.map(draw, [n / FRAMES for n in range(FRAMES)], chunksize=FRAMES // 4)
+    fr[0].save(path, save_all=True, append_images=fr[1:], duration=round(1000 / FPS), loop=0, disposal=0, blend=0)
+
+
 def build(name, app, colours, gecko_id, min_version, homepage, keep_dir=None):
     tmp = tempfile.mkdtemp()
     img = os.path.join(tmp, "images"); os.makedirs(img)
-    files = {k: f(). save(os.path.join(img, k)) for k, f in
+    global STILL
+    asked, STILL = STILL, STILL or app != "firefox"
+    files = {k: f().save(os.path.join(img, k)) for k, f in
              (("header", right_panel), ("left", left_panel), ("centre", centre_piece), ("bottom-right", bottom_right),
               ("bottom-rail", bottom_rail_tile), ("grid", grid_tile))}
+    STILL = asked
+    moving = []
+    if app == "firefox" and not STILL:                      # Thunderbird stays still
+        for k, f, side in (("left", moving_left, "left top"), ("right", moving_right, "right top"), ("centre", moving_centre, "center top")):
+            save_moving(f, os.path.join(img, f"moving-{k}.png")); moving.append((f"moving-{k}.png", side))
+    top, under = files["header"], []
+    if moving:                                              # the moving right panel lies over the still one
+        top, under = "moving-right.png", ["header"]
+        moving = [m for m in moving if m[0] != top]
     manifest = {
         "manifest_version": 2,
         "name": "Tiberius",
@@ -322,12 +496,12 @@ def build(name, app, colours, gecko_id, min_version, homepage, keep_dir=None):
         "author": "Rey Osman",
         "homepage_url": homepage,
         "browser_specific_settings": {"gecko": {"id": gecko_id, "strict_min_version": min_version}},
-        "theme": {"images": {"theme_frame": "images/" + files["header"],              # top right, on top
-                              "additional_backgrounds": ["images/" + files[k] for k in
-                                                         ("left", "centre", "bottom-right", "bottom-rail", "grid")]},
+        "theme": {"images": {"theme_frame": "images/" + top,                          # top right, on top
+                              "additional_backgrounds": ["images/" + m for m, _ in moving] + ["images/" + files[k] for k in under +
+                                                         ["left", "centre", "bottom-right", "bottom-rail", "grid"]]},
                    "properties": {"color_scheme": "dark", "content_color_scheme": "dark",   # Settings and other built-in pages dark
-                                  "additional_backgrounds_alignment": ["left top", "center top", "right bottom", "left bottom", "left top"],
-                                  "additional_backgrounds_tiling": ["no-repeat", "no-repeat", "no-repeat", "repeat-x", "repeat"]},
+                                  "additional_backgrounds_alignment": [side for _, side in moving] + ["right top"] * len(under) + ["left top", "center top", "right bottom", "left bottom", "left top"],
+                                  "additional_backgrounds_tiling": ["no-repeat"] * (len(moving) + len(under)) + ["no-repeat", "no-repeat", "no-repeat", "repeat-x", "repeat"]},
                    "colors": colours},
     }
     open(os.path.join(tmp, "manifest.json"), "w").write(json.dumps(manifest, indent=2))
