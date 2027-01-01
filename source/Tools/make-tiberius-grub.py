@@ -90,7 +90,7 @@ for s in (0, 1):                                            # both bottom corner
 svg("background", 1920, 1080, "".join(b))
 
 # --- ring: the wallpaper's centre piece; the countdown marks are drawn by GRUB on radius ~228
-c = 300; b = [f'<circle cx="{c}" cy="{c}" r="205" fill="#06131a" opacity=".75"/>']
+c = 300; b = [f'<circle cx="{c}" cy="{c}" r="205" fill="#06131a"/>', f'<circle cx="{c}" cy="{c}" r="284" fill="none" stroke="{DIM}" stroke-width="2" opacity=".8"/>']
 for i in range(120):
     a = i * 3; big = i % 10 == 0
     if 100 < a % 360 < 128 or 232 < a % 360 < 260: continue
@@ -100,7 +100,7 @@ for a1, a2 in ((-18, 30), (38, 72), (96, 158), (178, 214), (220, 244), (252, 310
     b += [arc(c, 178, a1, a2, DIM, 34), arc(c, 194, a1, a2, "#4fb6bf", 2.5)]
 b.append('<g filter="url(#g)">')
 for a1, a2 in ((0, 78), (90, 168), (182, 262), (274, 350)): b.append(arc(c, 134, a1, a2, BRIGHT, 11))
-b += [arc(c, 284, 200, 246, BRIGHT, 9), arc(c, 284, 62, 74, ORANGE, 12), arc(c, 284, 336, 346, BRIGHT, 9), "</g>",
+b += ["</g>",
       f'<circle cx="{c}" cy="{c}" r="106" fill="#07161d" stroke="{TEAL}" stroke-width="2.5"/>']
 for a in (45, 135, 225, 315):
     x, y = polar(c, 117, a); b.append(f'<path d="M0,-7 L7,6 L-7,6 Z" fill="{BRIGHT}" transform="translate({x:.1f},{y:.1f}) rotate({a})"/>')
@@ -115,13 +115,66 @@ svg("empty", 2, 2, "")
 def bars():
     hs = [44, 34, 12, 27, 41, 43, 27, 12, 31, 44, 39, 19, 16, 37]
     r = [text(0, 14, "SUBSPACE FREQ", 14), line([(0, 24), (182, 24), (194, 36)], TEAL, 2)]
+    r.append(rect(2, 38, 182, 48, "#06131a"))
     for i, h in enumerate(hs): r.append(rect(6 + i * 12.6, 84 - h, 8, h, ORANGE if h > 38 else WHITE))
     return "".join(r + [line([(0, 90), (182, 90)], TEAL, 3), poly([(6, 92), (38, 92), (46, 100), (0, 100)], ORANGE)])
 def thrust():
     r = [text(194, 14, "THRUST VECTOR", 14, anchor="end"), line([(0, 36), (12, 24), (194, 24)], TEAL, 2)]
+    r.append(rect(12, 38, 182, 48, "#06131a"))
     for i in range(11): r.append(line([(16 + i * 15.5, 42), (26 + i * 15.5, 60), (16 + i * 15.5, 78)], WHITE if i < 5 else ORANGE if i == 5 else DIM, 4))
     return "".join(r + [line([(12, 90), (194, 90)], TEAL, 3), poly([(156, 92), (188, 92), (194, 100), (148, 100)], ORANGE)])
 svg("freq", 196, 102, bars()); svg("thrust", 196, 102, thrust())
+
+# --- the moving parts. GRUB has no moving pictures and redraws only once a second, when the countdown changes. So the pictures
+# are "digits": ten pictures, one for each last digit of the seconds, split into a few flat colours; each colour is a font, drawn by
+# a countdown label. They cover the still ring and read-outs below them, which are seen again when a key stops the countdown.
+from PIL import ImageDraw
+MW, MH, MX, MY = 660, 696, 330, 300                         # size of the moving area and the ring's centre in it (1080p units)
+PALETTE = ("#06131a", "#14545f", "#2f8a8c", "#5eeadb", "#d9f6f3", "#8a5a30", "#f28c38")
+def moving(n):
+    """the picture n seconds later"""
+    q = 3 * S; im = Image.new("RGBA", (round(px(MW) * 3), round(px(MH) * 3))); d = ImageDraw.Draw(im)
+    def arc(r, a, e, col, w): r = r + w / 2; d.arc([(MX - r) * q, (MY - r) * q, (MX + r) * q, (MY + r) * q], a - 90, e - 90, fill=col, width=round(w * q))
+    def ring(r0, r1): d.ellipse([(MX - r1) * q, (MY - r1) * q, (MX + r1) * q, (MY + r1) * q], fill=PALETTE[0]); d.ellipse([(MX - r0) * q, (MY - r0) * q, (MX + r0) * q, (MY + r0) * q], fill=(0, 0, 0, 0))
+    ring(108, 204)
+    for a, e in ((-18, 30), (38, 72), (96, 158), (178, 214), (220, 244), (252, 310), (316, 334)):
+        t = 36 * n; arc(178, a + t, e + t, PALETTE[1], 34); arc(194, a + t, e + t, "#4fb6bf", 2.5)
+    for a, e in ((0, 78), (90, 168), (182, 262), (274, 350)): arc(134, a - 36 * n, e - 36 * n, BRIGHT, 11)
+    for a in (45, 135, 225, 315):
+        a = math.radians(a - 36 * n - 90); f = lambda r, o: ((MX + r * math.cos(a) - o * math.sin(a)) * q, (MY + r * math.sin(a) + o * math.cos(a)) * q)
+        d.polygon([f(124, 0), f(111, 7), f(111, -7)], fill=BRIGHT)
+    for a, e, col, w in ((200, 246, BRIGHT, 9), (20, 66, BRIGHT, 9), (74, 86, ORANGE, 12), (254, 266, ORANGE, 12)): arc(284, a - 72 * n, e - 72 * n, col, w)
+    R = lambda x, y, w, h, col: d.rectangle([x * q, y * q, (x + w) * q - 1, (y + h) * q - 1], fill=col)
+    top = MY + 292; R(2, top + 38, 182, 48, PALETTE[0])     # spectrum
+    for i in range(14):
+        h = round(8 + 36 * abs(math.sin(math.pi * n * (1 + i % 3) / 5 + i * .9 + .35))); R(6 + i * 12.6, top + 84 - h, 8, h, ORANGE if h > 36 else WHITE)
+    left = MX + 134; R(left + 12, top + 38, 182, 48, PALETTE[0])   # thrust: a wave of five running to the right
+    for i in range(11):
+        k = (n * 3 - i) % 10; x = left + 16 + i * 15.5
+        d.line([(x * q, (top + 42) * q), ((x + 10) * q, (top + 60) * q), (x * q, (top + 78) * q)], fill=ORANGE if k == 0 else WHITE if k < 5 else DIM, width=round(4 * q))
+    return im.resize((px(MW), px(MH)), Image.BOX)
+import numpy as np
+def motion():
+    rgb = np.array([[int(p[i:i + 2], 16) for i in (1, 3, 5)] for p in PALETTE]); w, h = px(MW), px(MH); pics = []
+    for digit in range(10):
+        a = np.asarray(moving(-digit % 10)).astype(int)
+        near = ((a[:, :, None, :3] - rgb) ** 2).sum(3).argmin(2); near[a[:, :, 3] < 110] = 255; pics.append(near)
+    names = []
+    sec = lambda n, d: n + struct.pack(">I", len(d)) + d
+    for k in range(len(PALETTE)):
+        name = f"Tiberius Motion {k} {H}"; glyphs = []
+        for digit in range(10):                             # two digits are printed; the first one falls outside the label
+            m = pics[digit] == k; ys = np.flatnonzero(m.any(1)); xs = np.flatnonzero(m.any(0)); x0, x1, y0, y1 = xs[0], xs[-1] + 1, ys[0], ys[-1] + 1
+            glyphs.append((48 + digit, struct.pack(">HHhhh", x1 - x0, y1 - y0, int(x0) - w, int(h - y1), w) + np.packbits(m[y0:y1, x0:x1].ravel()).tobytes()))
+        u16 = lambda v: struct.pack(">H", v)
+        d = (sec(b"FILE", b"PFF2") + sec(b"NAME", name.encode() + b"\0") + sec(b"FAMI", b"Tiberius\0") + sec(b"WEIG", b"normal\0") + sec(b"SLAN", b"normal\0")
+             + sec(b"PTSZ", u16(h)) + sec(b"MAXW", u16(w)) + sec(b"MAXH", u16(h)) + sec(b"ASCE", u16(h)) + sec(b"DESC", u16(1)))
+        at = len(d) + 8 + 9 * 10 + 8; ix = data = b""
+        for cp, g in glyphs: ix += struct.pack(">IBI", cp, 0, at + len(data)); data += g
+        with open(f"{out}/tiberius-motion-{k}.pf2", "wb") as o: o.write(d + sec(b"CHIX", ix) + b"DATA\xff\xff\xff\xff" + data)
+        names.append((name, PALETTE[k]))
+    return names
+MOTION = motion()
 
 # --- menu: header plates and a 9-piece frame with cut corners
 svg("header", 840, 54, poly([(0, 8), (190, 8), (190, 30), (178, 42), (0, 42)], WHITE, 1, 'filter="url(#g)"') +
@@ -198,7 +251,8 @@ terminal-height: "{pc(50, -68)}"
 + label {{ id = "__timeout__" left = {pc(25, -100)} top = {pc(48, 48)} width = {px(200)} height = {px(32)} align = "center" font = "{F_COUNT}" color = "{ORANGE}" text = "T - %d" }}
 + progress_bar {{ id = "__timeout__" left = {pc(25, -120)} top = {pc(48, 346)} width = {px(240)} height = {px(26)} bar_style = "charge_*.png" highlight_style = "fill_*.png" text = "" }}
 + label {{ id = "__timeout__" left = {pc(25, -120)} top = {pc(48, 318)} width = {px(240)} height = {px(22)} align = "center" font = "{F_SMALL}" color = "{TEAL}" text = "LAUNCH SEQUENCE" }}
-# GRUB draws the last one first, so the ring comes after what stands on it
+{"".join(f"""+ label {{ id = "__timeout__" left = {pc(25, -MX)} top = {pc(48, -MY)} width = {px(MW)} height = {px(MH)} align = "left" font = "{n}" color = "{col}" text = "%02d" }}
+""" for n, col in MOTION)}# GRUB draws the last one first, so the ring comes after what stands on it
 ''' + image("ring", pc(25, -300), pc(48, -300), 600, 600) + image("freq", pc(25, -330), pc(48, 292), 196, 102) + image("thrust", pc(25, 134), pc(48, 292), 196, 102)
  + image("header", "48%", pc(24, -60), 840, 54) + f'''+ boot_menu {{
   left = 48% top = 24% width = 46% height = 50%

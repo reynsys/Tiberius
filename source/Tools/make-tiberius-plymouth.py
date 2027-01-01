@@ -1,157 +1,166 @@
 #!/usr/bin/env python3
-"""Tiberius start-up animation (Plymouth, two-step plugin, which every distribution ships): a turning HUD ring, the
-name plate, a launch bar and the password box for encrypted disks.
-Usage: make-tiberius-plymouth.py <output folder, its name must be Tiberius>     Needs: python pillow, numpy"""
+"""Tiberius start-up animation (Plymouth, "script" plugin): the scene of the moving wallpaper, with a launch bar that follows the
+start and a password box for encrypted disks. Every moving part is drawn here as its own short loop; Tiberius.script plays them.
+Usage: make-tiberius-plymouth.py <output folder> [1080|1440|2160]     Needs: python pillow, numpy"""
 import math, os, shutil, sys
-from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(here)
 TEAL, BRIGHT, DIM, WHITE, ORANGE = (34, 211, 197), (94, 234, 219), (20, 84, 95), (217, 246, 243), (242, 140, 56)
-N, K, Z = 60, 3, 440                                    # frames (Plymouth plays the set in 2 seconds, seamless), drawing scale, size in pixels
+out = os.path.abspath(sys.argv[1]); H = int(sys.argv[2]) if len(sys.argv) > 2 else 1080; S = H / 1080
+FW, FH = H * 16 // 9, H * 10 // 9                       # the scene is 16:10, so it also fills screens of that shape
+
+# --- the wallpaper's own drawing code, with these changes: no specks and lines that cross other parts (the script moves those), no
+# grain, edges that end in one flat colour, and a ring that is the same again after one loop
+def wallpaper():
+    s = open(here + "/make-hud-wallpaper.py").read()
+    def r(a, b):
+        nonlocal s
+        assert s.count(a) >= 1, a; s = s.replace(a, b)
+    r("W, H = 1920, 1200", f"W, H = {FW}, {FH}"); r("K = 1.45", f"K = {1.34 * S}"); r("SCX, SCY = W / 2, H * 0.49", "SCX, SCY = W / 2, H / 2")
+    r("1 - d * 1.6", "1 - d * 2.0"); r("    img += edge[..., None] * np.array([6, 30, 40], np.float32)\n", "")
+    r("GaussianBlur(4)", f"GaussianBlur({4 * S})"); r("GaussianBlur(16)", f"GaussianBlur({16 * S})")
+    r("    # orange pulses running", "    return im\n    # orange pulses running")
+    r("SEGS = [(0, 38), (46, 22), (76, 58), (142, 14), (164, 48), (222, 34), (264, 9), (281, 61)]", "SEGS = [(k + a, n) for k in (0, 120, 240) for a, n in ((0, 46), (54, 20), (82, 30))]")
+    r("math.sin(tau * t * 2)\n    def top", "math.sin(tau * t)\n    def top"); r("((t * 3) % 1)", "(t % 1)")
+    r("rot_ = 360 * t", "rot_ = 120 * t"); r("r2 = -720 * t", "r2 = -180 * t"); r("r3 = 1080 * t", "r3 = 90 * t")
+    r("((-70, -18, TEAL_L), (62, 74, TEAL_L), (150, 158, ORG))", "((-70, -18, TEAL_L), (110, 162, TEAL_L), (-8, 2, ORG), (172, 182, ORG))")
+    r("    pointer(g, CX0, CY0, c(137) + c(5), -44 + r2, 9, ORG) ", "    for k in (0, 180): pointer(g, CX0, CY0, c(137) + c(5), k - 44 + r2, 9, ORG) ")
+    g = {"__name__": "wallpaper", "__file__": here + "/make-hud-wallpaper.py"}; exec(compile(s, "wallpaper", "exec"), g); return g
+w = wallpaper()
+
+def bar_frame(g):                                       # also the words that the wallpaper draws together with the moving parts
+    t = w["text"]
+    for i, (left, right) in enumerate((("HDG", "HULL"), ("VEL", "SHIELD"), ("R.A.", "WARP"), ("DEC", "STARDATE"))):
+        t(g, 74, 482 + i * 19, left, 11, w["TEAL"], "SemiBold"); t(g, 904, 482 + i * 19, right, 11, w["TEAL"], "SemiBold")
+    t(g, 300, 708, "SUBSPACE FREQ", 9, w["TEAL"], "SemiBold", "lm"); t(g, 880, 708, "THRUST VECTOR", 9, w["TEAL"], "SemiBold", "rm")
+    w["frame_box"](g, 450, 730, 726, 750, w["col"](w["TEAL"], .9))
+def scene():
+    """everything that stands still"""
+    st = w["static_layer"]; w["static_layer"] = lambda: (im := st(), bar_frame(ImageDraw.Draw(im)))[0]
+    w["init"](); img = w["BG"]
+    for l in w["STATIC_GLOW"]: img = ImageChops.add(img, l)
+    w["UNDER"] = img; w["STAT"] = w["STATIC"]
+
+def words(g, left, right=None):                         # the two words above the launch bar
+    w["text"](g, 450, 716, left, 9, w["TEAL"], "SemiBold", "lm")
+    if right: w["text"](g, 730, 716, right, 9, w["BAR"], "Bold", "rm")
+MODES = (("SYSTEM START", "LAUNCH SEQUENCE"), ("SYSTEM SHUTDOWN", "POWER DOWN"), ("SYSTEM RESTART", "POWER DOWN"), ("SYSTEM UPDATE", "INSTALLING  //  DO NOT TURN OFF"))
+# name: (area on the wallpaper's 1180 x 814 board, number of pictures, moment of each picture, refreshes (1/50 s) each one stays)
+PARTS = {"core": ((424, 304, 756, 636), 72, lambda i: i / 72, 2),
+         "sync": ((240, 302, 416, 344), 22, lambda i: (i + .5) / 44, 5), "lock": ((764, 302, 940, 344), 48, lambda i: i / 48, 4),
+         "rowsl": ((66, 417, 284, 462), 6, lambda i: i / 2 + .01, 13), "rowsr": ((896, 417, 1114, 462), 6, lambda i: i / 2 + 3.01, 11),
+         "slashl": ((170, 403, 240, 417), 6, lambda i: (i + .5) / 60, 7), "slashr": ((930, 403, 1005, 417), 6, lambda i: (i + .5) / 60, 7),
+         "navval": ((170, 476, 284, 560), 16, lambda i: i / 16, 12), "shipval": ((966, 476, 1112, 560), 16, lambda i: i / 16, 14),
+         "numl": ((390, 660, 495, 696), 16, lambda i: i / 16, 8), "numr": ((706, 660, 811, 696), 16, lambda i: i / 16, 8),
+         "freq": ((300, 720, 424, 758), 36, lambda i: i / 72, 4), "thrust": ((758, 722, 884, 754), 16, lambda i: (i + .5) / 90, 4),
+         "dockl": ((127, 705, 173, 751), 30, lambda i: i / 60, 4), "dockr": ((1007, 705, 1053, 751), 30, lambda i: i / 60, 4),
+         "title": ((470, 97, 710, 117), len(MODES), None, 0), "word": ((446, 708, 690, 723), len(MODES), None, 0), "percent": ((692, 708, 734, 723), 101, None, 0)}
+K, CX, CY = 1.34 * S, 590, 470
+def place(b): x0, y0 = math.floor(FW / 2 + (b[0] - CX) * K), math.floor(FH / 2 + (b[1] - CY) * K); return x0, y0, math.ceil((b[2] - b[0]) * K), math.ceil((b[3] - b[1]) * K)
+
+def picture(name, i):
+    """one picture of one part, drawn on a small canvas that lies over its place in the scene"""
+    box, n, when, _ = PARTS[name]; x, y, pw, ph = place(box); m = round(70 * S); full = (FW, FH)
+    area = (x - m, y - m, x + pw + m, y + ph + m)
+    w["W"], w["H"] = pw + 2 * m, ph + 2 * m; w["W"] += w["W"] % 2; w["H"] += w["H"] % 2; area = (area[0], area[1], area[0] + w["W"], area[1] + w["H"])
+    w["SCX"], w["SCY"] = FW / 2 - area[0], FH / 2 - area[1]
+    blank = lambda: Image.new("RGB", (w["W"] * w["SS"], w["H"] * w["SS"])); size = (w["W"], w["H"])
+    dyn = core = None
+    if name == "core": core = w["core_layer"](when(i))
+    elif when: dyn = w["dynamic_layer"](when(i))
+    else:
+        dyn = blank(); g = ImageDraw.Draw(dyn)
+        if name == "title": w["text"](g, 590, 106, "TIBERIUS // " + MODES[i][0], 13, w["TEAL_L"], "SemiBold", "mm")
+        elif name == "word": words(g, MODES[i][1])
+        else: words(g, "", f"{i:03d}%")
+    img = w["UNDER"].crop(area)
+    if dyn:
+        dyn = dyn.resize(size, Image.LANCZOS)
+        for l in w["glow"](dyn, .35, .2): img = ImageChops.add(img, l)
+    img = shade(img); img = ImageChops.lighter(img, w["STAT"].crop(area))
+    for l in (dyn, core.resize(size, Image.LANCZOS) if core else None):
+        if l: img = ImageChops.lighter(img, l)
+    w["W"], w["H"], w["SCX"], w["SCY"] = *full, FW / 2, FH / 2
+    return img.crop((m, m, m + pw, m + ph))
+def shade(img):                                         # the dark disc under the ring
+    r = 190 * w["CS"] * K; mask = Image.new("L", img.size); cx, cy = w["SCX"], w["SCY"]
+    ImageDraw.Draw(mask).ellipse([cx - r, cy - r, cx + r, cy + r], fill=170)
+    return Image.composite(Image.new("RGB", img.size, (6, 14, 19)), img, mask.filter(ImageFilter.GaussianBlur(30 * S)))
+PER = 12                                                # pictures on one sheet
+def sheet(job):
+    name, k = job; n = PARTS[name][1]; per = PER if name == "core" else n; pics = [picture(name, i) for i in range(k * per, min(n, (k + 1) * per))]
+    pw, ph = pics[0].size; im = Image.new("RGB", (pw, ph * len(pics)))
+    for i, p in enumerate(pics): im.paste(p, (0, i * ph))
+    im.quantize(256, method=Image.MEDIANCUT, dither=0).save(f"{out}/{name}{k}.png", optimize=True)   # 256 colours: half the size, no visible difference
 
 def font(size, w=500):
     f = ImageFont.truetype(here + "/sources/fonts/Oxanium.ttf", round(size)); f.set_variation_by_axes([w]); return f
-def layer(): return Image.new("RGBA", (Z * K, Z * K))
-def arc(d, r, a, b, col, w):
-    c = Z * K / 2; r *= K; d.arc([c - r, c - r, c + r, c + r], a - 90, b - 90, fill=col, width=round(w * K))
-def at(r, a):
-    a = math.radians(a - 90); return Z * K / 2 + r * K * math.cos(a), Z * K / 2 + r * K * math.sin(a)
-def glow(im, s):                                        # soft light round the bright parts
-    g = im.filter(ImageFilter.GaussianBlur(s * K)); g.putalpha(g.getchannel("A").point(lambda v: min(255, int(v * 1.1))))
-    return Image.alpha_composite(g, im)
-
-def layers():
-    L = {}
-    d = ImageDraw.Draw(im := layer())                   # still: dark disc, big marks
-    c = Z * K / 2
-    d.ellipse([c - 150 * K, c - 150 * K, c + 150 * K, c + 150 * K], fill=(6, 19, 26, 235))
-    for i in range(12): d.line([at(186, i * 30), at(199, i * 30)], fill=WHITE, width=round(2.4 * K))
-    L["still"] = im
-    d = ImageDraw.Draw(im := layer())                   # 60 fine marks
-    for i in range(60): d.line([at(186, i * 6 + 3), at(192, i * 6 + 3)], fill=(*TEAL, 170), width=round(1.6 * K))
-    L["marks"] = im
-    d = ImageDraw.Draw(im := layer())                   # wide segments, three times the same
-    for k in (0, 120, 240):
-        for a, b in ((0, 46), (54, 74), (82, 112)):
-            arc(d, 144, k + a, k + b, (*DIM, 255), 25); arc(d, 145.5, k + a, k + b, (79, 182, 191, 255), 2)
-    L["wide"] = im
-    d = ImageDraw.Draw(im := layer())                   # bright ring, four times the same
-    for k in range(4): arc(d, 102, k * 90, k * 90 + 78, BRIGHT, 8)
-    L["bright"] = glow(im, 3)
-    d = ImageDraw.Draw(im := layer())                   # outer arcs
-    for k in (0, 180): arc(d, 212, k, k + 46, BRIGHT, 6); arc(d, 213, k + 54, k + 64, ORANGE, 9)
-    L["outer"] = glow(im, 3)
-    d = ImageDraw.Draw(im := layer())                   # middle with the logo
-    d.ellipse([c - 79 * K, c - 79 * K, c + 79 * K, c + 79 * K], fill=(7, 22, 29, 255), outline=TEAL, width=round(1.8 * K))
-    q = lambda pts: [(c + x * K, c + (y - 14) * K) for x, y in pts]
-    hexa = q([(-11, -29), (11, -29), (31, 6), (21, 24), (-21, 24), (-31, 6)]); mark = layer(); m = ImageDraw.Draw(mark)
-    m.line(hexa + hexa[:2], fill=ORANGE, width=round(5.4 * K), joint="curve"); m.polygon(q([(0, -12), (12, 9), (-12, 9)]), fill=ORANGE)
-    im = Image.alpha_composite(im, glow(mark, 3)); d = ImageDraw.Draw(im)
-    d.text((c, c + 36 * K), "TIBERIUS", font=font(19 * K), fill=WHITE, anchor="mm")
-    L["middle"] = im
-    return L
-
-def frame(args):
-    i, out = args; t = i / N; L = layers.cache
-    im = L["still"].copy()
-    # each layer turns by its own repeat angle, so the last picture runs into the first
-    for name, turn in (("marks", -12), ("wide", 120), ("bright", -90), ("outer", 180)):
-        im = Image.alpha_composite(im, L[name].rotate(-turn * t, Image.BICUBIC))
-    d = ImageDraw.Draw(im, "RGBA")                      # two comets of orange marks running round
-    for k in range(60):
-        behind = (t * 30 - k) % 30
-        x, y = at(170, k * 6); s = 4.2 * K
-        col = (*ORANGE, int(255 * (1 - behind / 16))) if behind < 16 else (*DIM, 190)
-        over = Image.new("RGBA", (round(2 * s) + 2,) * 2); ImageDraw.Draw(over).polygon([(s, 0), (2 * s, s), (s, 2 * s), (0, s)], fill=col)
-        im.alpha_composite(over, (round(x - s), round(y - s)))
-    im = Image.alpha_composite(im, L["middle"])
-    im.resize((Z, Z), Image.LANCZOS).quantize(160, method=Image.FASTOCTREE).save(f"{out}/throbber-{i + 1:04d}.png", optimize=True)
-def start(): layers.cache = layers()
-
-def small(out):
+def small():
     k = 4
     def pic(name, w, h, draw):
-        im = Image.new("RGBA", (w * k, h * k)); draw(ImageDraw.Draw(im), im); im.resize((w, h), Image.LANCZOS).save(f"{out}/{name}.png")
-    S = lambda pts: [(x * k, y * k) for x, y in pts]
-    def scene(d, im):                                   # 1280 x 700, so it also fits small laptop screens
-        T = lambda x, y, t, z=13, col=TEAL, a="lm", w=500: d.text((x * k, y * k), t, font=font(z * k, w), fill=col, anchor=a)
-        L = lambda pts, col, w: d.line(S(pts), fill=col, width=round(w * k), joint="curve")
-        R = lambda x, y, w, h, col: d.rectangle(S([(x, y), (x + w, y + h)]), fill=col)
-        L([(10, 14), (430, 14), (456, 40), (824, 40), (850, 14), (1270, 14)], (31, 95, 106), 4)
-        T(640, 21, "TIBERIUS // SYSTEM START", 15, BRIGHT, "mm")
-        for s in (0, 1):
-            X = (lambda v: 1280 - v) if s else (lambda v: v); near, far = ("rm", "lm") if s else ("lm", "rm")
-            o = [(X(40), 250), (X(60), 230), (X(300), 230), (X(320), 250), (X(320), 400), (X(296), 424), (X(40), 424)]
-            d.polygon(S(o), fill=(6, 19, 25, 210)); L(o + o[:1], (29, 120, 130), 2)
-            T(X(66), 246, "SHIP // STATUS" if s else "NAV // ASTRO", 12, TEAL, near)
-            for q in range(4): x = X(200 + q * 12); d.polygon(S([(x, 240), (x + 4, 240), (x - 3, 252), (x - 7, 252)]), fill=WHITE if q < 2 else DIM)
-            for row, runs in enumerate(((24, 10, 30, 22, 26, 34), (30, 26, 10, 22, 18, 40), (18, 30, 14, 26, 24, 20), (30, 12, 22, 34, 26, 16))):
-                x = 56
-                for n, w in enumerate(runs): a, b = X(x), X(x + w); R(min(a, b), 264 + row * 11, w, 4, ORANGE if (n * 3 + row) % 5 == 2 else WHITE); x += w + 6
-            L([(X(40), 312), (X(320), 312)], DIM, 1)
-            rows = (("HULL", "97.8%"), ("SHIELD", "75%"), ("WARP", "3.42"), ("DECK", "ALL CLEAR")) if s else (("HDG", "280.6°"), ("VEL", "0.822 c"), ("R.A.", "14h29m45s"), ("DEC", "-62°40'45\""))
-            for n, (key, val) in enumerate(rows):
-                T(960 + 24 if s else 58, 332 + n * 23, key, 13, TEAL); T(1240 - 20 if s else 302, 332 + n * 23, val, 13, ORANGE if n == 1 else WHITE, "rm", 600)
-            L([(X(10), 620), (X(170), 620), (X(212), 662), (X(300), 662)], WHITE, 3); R(X(300) - 5, 658, 10, 8, ORANGE)
-            T(X(34), 642, "DOCK-A" if s else "DOCK-C", 12, WHITE, near); T(X(34), 660, "22x" if s else "18x", 12, WHITE, near)
-            cx, cy = X(132), 656
-            d.ellipse(S([(cx - 20, cy - 20), (cx + 20, cy + 20)]), outline=WHITE, width=2 * k)
-            for a in (20, 140, 260): d.arc(S([(cx - 13, cy - 13), (cx + 13, cy + 13)]), a, a + 80, fill=BRIGHT, width=4 * k)
-            d.ellipse(S([(cx - 4, cy - 4), (cx + 4, cy + 4)]), fill=ORANGE)
-    pic("watermark", 1280, 700, scene)
+        im = Image.new("RGBA", (w * k, h * k)); draw(ImageDraw.Draw(im), im); im.resize((round(w * S), round(h * S)), Image.LANCZOS).save(f"{out}/{name}.png")
+    S_ = lambda pts: [(x * k, y * k) for x, y in pts]
     def entry(d, im):
-        o = S([(1, 1), (339, 1), (339, 32), (328, 43), (1, 43)]); d.polygon(o, fill=(13, 42, 51, 255)); d.line(o + o[:1], fill=TEAL, width=2 * k); d.rectangle(S([(1, 1), (6, 43)]), fill=ORANGE)
+        o = S_([(1, 1), (339, 1), (339, 32), (328, 43), (1, 43)]); d.polygon(o, fill=(13, 42, 51, 255)); d.line(o + o[:1], fill=TEAL, width=2 * k); d.rectangle(S_([(1, 1), (6, 43)]), fill=ORANGE)
     pic("entry", 340, 44, entry)
     def box(d, im):                                     # panel behind the password field
-        o = S([(26, 2), (594, 2), (618, 26), (618, 214), (594, 238), (26, 238), (2, 214), (2, 26)])
+        o = S_([(26, 2), (594, 2), (618, 26), (618, 214), (594, 238), (26, 238), (2, 214), (2, 26)])
         d.polygon(o, fill=(6, 19, 25, 235)); d.line(o + o[:1], fill=(29, 143, 150), width=3 * k)
-        d.line(S([(8, 32), (32, 8)]), fill=BRIGHT, width=4 * k); d.line(S([(588, 232), (612, 208)]), fill=ORANGE, width=4 * k)
-        d.polygon(S([(40, 22), (220, 22), (220, 42), (210, 52), (40, 52)]), fill=WHITE); d.text((54 * k, 37.5 * k), "ACCESS REQUIRED", font=font(17 * k, 700), fill=(11, 32, 39), anchor="lm")
-        for i in range(8): d.polygon(S([(446 + i * 17, 26), (455 + i * 17, 26), (445 + i * 17, 48), (436 + i * 17, 48)]), fill=WHITE if i < 3 else DIM)
+        d.line(S_([(8, 32), (32, 8)]), fill=BRIGHT, width=4 * k); d.line(S_([(588, 232), (612, 208)]), fill=ORANGE, width=4 * k)
+        d.polygon(S_([(40, 22), (220, 22), (220, 42), (210, 52), (40, 52)]), fill=WHITE); d.text((54 * k, 37.5 * k), "ACCESS REQUIRED", font=font(17 * k, 700), fill=(11, 32, 39), anchor="lm")
+        for i in range(8): d.polygon(S_([(446 + i * 17, 26), (455 + i * 17, 26), (445 + i * 17, 48), (436 + i * 17, 48)]), fill=WHITE if i < 3 else DIM)
     pic("box", 620, 240, box)
-    pic("bullet", 12, 12, lambda d, im: d.polygon(S([(6, 0), (12, 6), (6, 12), (0, 6)]), fill=ORANGE))
+    pic("bullet", 12, 12, lambda d, im: d.polygon(S_([(6, 0), (12, 6), (6, 12), (0, 6)]), fill=ORANGE))
     def lock(d, im):
-        d.arc(S([(9, 3), (25, 25)]), 180, 360, fill=BRIGHT, width=3 * k); d.line(S([(10.5, 14), (10.5, 20)]), fill=BRIGHT, width=3 * k); d.line(S([(23.5, 14), (23.5, 20)]), fill=BRIGHT, width=3 * k)
-        d.polygon(S([(5, 19), (29, 19), (29, 35), (24, 40), (5, 40)]), fill=BRIGHT); d.rectangle(S([(15, 26), (19, 33)]), fill=(7, 24, 31, 255))
+        d.arc(S_([(9, 3), (25, 25)]), 180, 360, fill=BRIGHT, width=3 * k); d.line(S_([(10.5, 14), (10.5, 20)]), fill=BRIGHT, width=3 * k); d.line(S_([(23.5, 14), (23.5, 20)]), fill=BRIGHT, width=3 * k)
+        d.polygon(S_([(5, 19), (29, 19), (29, 35), (24, 40), (5, 40)]), fill=BRIGHT); d.rectangle(S_([(15, 26), (19, 33)]), fill=(7, 24, 31, 255))
     pic("lock", 34, 44, lock)
-    pic("capslock", 30, 30, lambda d, im: (d.polygon(S([(15, 3), (27, 15), (20, 15), (20, 21), (10, 21), (10, 15), (3, 15)]), fill=ORANGE), d.rectangle(S([(10, 24), (20, 27)]), fill=ORANGE)))
+    pic("capslock", 30, 30, lambda d, im: (d.polygon(S_([(15, 3), (27, 15), (20, 15), (20, 21), (10, 21), (10, 15), (3, 15)]), fill=ORANGE), d.rectangle(S_([(10, 24), (20, 27)]), fill=ORANGE)))
+    def dot(col, r, soft):                              # a speck of light
+        def draw(d, im):
+            c = im.width / 2
+            for q in range(20): a = soft * (q / 19) ** 2; R = c * (1 - q / 24); d.ellipse([c - R, c - R, c + R, c + R], fill=(*col, round(a)))
+            d.ellipse([c - r * k, c - r * k, c + r * k, c + r * k], fill=(*col, 255))
+        return draw
+    pic("speckt", 12, 12, dot(TEAL, 2, 60)); pic("specko", 12, 12, dot(ORANGE, 2, 60)); pic("pulse", 22, 22, dot(ORANGE, 3.5, 110))
+    def scan(d, im):
+        for x in range(im.width): a = min(1, x / (im.width * .12), (im.width - x) / (im.width * .12)); d.line([(x, 0), (x, im.height)], fill=(40, 130, 138, round(150 * a)))
+    pic("scan", 1420, 2, scan)
+    Image.new("RGB", (round(K * 268), round(K * 12)), ORANGE).save(f"{out}/fill.png")
+
+def script():
+    """the sizes and places the drawing used go into the script, so the two always agree"""
+    L = []
+    for name, (box, n, when, hold) in PARTS.items():
+        x, y, pw, ph = place(box); per = PER if name == "core" else n
+        L.append(f'Part("{name}", {x}, {y}, {pw}, {ph}, {n}, {per}, {hold});')
+    at = lambda x, y: (round(FW / 2 + (x - CX) * K), round(FH / 2 + (y - CY) * K)); paths = []
+    for p in ([(100, 330), (236, 330)], [(30, 690), (196, 690), (246, 740), (292, 740)]):
+        for q in (p, [(2 * CX - x, y) for x, y in p]): paths.append([at(*c) for c in q])
+    for n, q in enumerate(paths):
+        L.append(f"path[{n}].n = {len(q)}; " + " ".join(f"path[{n}][{i}].x = {x}; path[{n}][{i}].y = {y};" for i, (x, y) in enumerate(q)))
+    bg = w["BG"].getpixel((1, FH // 2)); fx, fy = at(456, 732); sx, sy = at(60, 200); cx, cy = at(CX, CY)
+    head = f"BASEW = {FW}; BASEH = {H}; SCENEH = {FH}; U = {S:.4f}; FILLX = {fx}; FILLY = {fy}; SCANX = {cx} - {round(710 * S)}; SCANY = {sy}; SCANH = {round(600 * K)}; CX = {cx}; CY = {cy};\n"
+    head += f"Window.SetBackgroundTopColor({bg[0] / 255:.4f}, {bg[1] / 255:.4f}, {bg[2] / 255:.4f}); Window.SetBackgroundBottomColor({bg[0] / 255:.4f}, {bg[1] / 255:.4f}, {bg[2] / 255:.4f});\n"
+    t = open(here + "/sources/plymouth/Tiberius.script").read(); assert "//PLACES" in t and "//PARTS" in t
+    open(f"{out}/Tiberius.script", "w").write(t.replace("//PLACES", head).replace("//PARTS", "\n".join(L)))
 
 if __name__ == "__main__":
-    out = os.path.abspath(sys.argv[1]); shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
-    small(out)
-    with ProcessPoolExecutor(6, initializer=start) as p: list(p.map(frame, [(i, out) for i in range(N)], chunksize=5))
-    modes = "".join(f"\n[{m}]\nUseAnimation=true\nUseEndAnimation=false\nUseFirmwareBackground=false\n{x}" for m, x in (
-        ("boot-up", "UseProgressBar=true\n"), ("shutdown", ""), ("reboot", ""),
-        ("updates", "SuppressMessages=true\nProgressBarShowPercentComplete=true\nUseProgressBar=true\nTitle=Installing updates...\nSubTitle=Do not turn off your computer\n"),
-        ("system-upgrade", "SuppressMessages=true\nProgressBarShowPercentComplete=true\nUseProgressBar=true\nTitle=Upgrading the system...\nSubTitle=Do not turn off your computer\n"),
-        ("firmware-upgrade", "SuppressMessages=true\nProgressBarShowPercentComplete=true\nUseProgressBar=true\nTitle=Upgrading firmware...\nSubTitle=Do not turn off your computer\n")))
+    shutil.rmtree(out, ignore_errors=True); os.makedirs(out); scene(); small(); script()
+    img = shade(w["UNDER"]); ImageChops.lighter(img, w["STAT"]).save(out + "/scene.png", optimize=True)
+    jobs = [(name, k) for name, (b, n, _, _) in PARTS.items() for k in range(math.ceil(n / (PER if name == "core" else n)))]
+    with get_context("fork").Pool(6) as p: p.map(sheet, jobs, chunksize=1)
     with open(f"{out}/Tiberius.plymouth", "w") as f:
-        f.write(f"""[Plymouth Theme]
+        f.write("""[Plymouth Theme]
 Name=Tiberius
 Description=Sci-fi HUD start-up animation in teal and orange, by Rey Osman
-ModuleName=two-step
+ModuleName=script
 
-[two-step]
-Font=Oxanium 12
-TitleFont=Oxanium 24
+[script]
 ImageDir=/usr/share/plymouth/themes/Tiberius
-DialogHorizontalAlignment=.5
-DialogVerticalAlignment=.5
-HorizontalAlignment=.5
-VerticalAlignment=.5
-WatermarkHorizontalAlignment=.5
-WatermarkVerticalAlignment=.5
-Transition=none
-TransitionDuration=0.0
-BackgroundStartColor=0x0b1f28
-BackgroundEndColor=0x03080c
-ProgressBarHorizontalAlignment=.5
-ProgressBarVerticalAlignment=.81
-ProgressBarWidth=360
-ProgressBarHeight=8
-ProgressBarBackgroundColor=0x14343d
-ProgressBarForegroundColor=0xf28c38
-MessageBelowAnimation=true
-{modes}""")
+ScriptFile=/usr/share/plymouth/themes/Tiberius/Tiberius.script
+Font=Sans 12
+""")
     shutil.copy(here + "/sources/fonts/OFL.txt", out + "/OFL-Oxanium.txt"); shutil.copy(root + "/LICENSE", out + "/LICENSE")
     print("Plymouth theme written to", out)

@@ -53,14 +53,16 @@ the Sun. Everything is worked out on your computer, no internet needed. Add it f
 
 See both in a short [film](media/tiberius-start.mp4). They are separate downloads and work with any desktop, not only Plasma.
 
-**Start-up menu (GRUB 2):** a HUD ring counts down the seconds and a launch bar fills. Full HD, 1440p and 4K; the
-installer picks the size. Download [Tiberius-grub.tar.gz](https://github.com/reynsys/Tiberius/releases/latest/download/Tiberius-grub.tar.gz),
+**Start-up menu (GRUB 2):** the dials turn while a HUD ring counts down the seconds and a launch bar fills. GRUB redraws
+once a second, so it moves in steps. Full HD, 1440p and 4K; the installer picks the size. Download [Tiberius-grub.tar.gz](https://github.com/reynsys/Tiberius/releases/latest/download/Tiberius-grub.tar.gz),
 then open a terminal where you saved it:
 
     tar xzf Tiberius-grub.tar.gz
     sudo bash Tiberius-grub/install.sh
 
-**Start-up animation (Plymouth):** the ring turns while Linux loads, and the disk password box matches. Download
+**Start-up animation (Plymouth):** the whole scene moves while Linux loads: rings, side panels, gauges and signal bars. The
+disk password box and the shutdown screen match. Full HD, 1440p and 4K. It needs Plymouth's small "script" part; on Fedora
+and openSUSE the installer gets it from your distribution if it is missing. Download
 [Tiberius-plymouth.tar.gz](https://github.com/reynsys/Tiberius/releases/latest/download/Tiberius-plymouth.tar.gz), then:
 
     tar xzf Tiberius-plymouth.tar.gz

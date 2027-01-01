@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """Advert film: GRUB countdown (pictures filmed by test-grub-in-vm.sh with FILM=8 TIMEOUT=6), start-up animation, desktop, end card.
-Usage: make-startup-film.py <folder with film000.ppm...> <Plymouth theme folder> <output.mp4>"""
+Usage: make-startup-film.py <folder with film000.ppm...> <Plymouth theme folder> <output.mp4> [folder with the start-up scene s0000.png..., 30 a second]"""
 import glob, os, subprocess, sys, tempfile
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(here)
-grub, T, out = sys.argv[1:4]; W, H, FPS = 1920, 1080, 30
+grub, T, out = sys.argv[1:4]; scene = sorted(glob.glob(sys.argv[4] + "/s*.png")) if len(sys.argv) > 4 else None; W, H, FPS = 1920, 1080, 30
 def font(s, w):
     f = ImageFont.truetype(here + "/sources/fonts/Oxanium.ttf", s); f.set_variation_by_axes([w]); return f
 def back():
     a, b = np.array([0x0b, 0x1f, 0x28]), np.array([3, 8, 0xc])
     g = (a + (b - a) * np.linspace(0, 1, H)[:, None]).round().astype("uint8"); return Image.fromarray(np.repeat(g[:, None, :], W, 1)).convert("RGBA")
 def rings(): return [Image.open(f"{T}/throbber-{i + 1:04d}.png").convert("RGBA") for i in range(60)]
-def grubs():                                            # 10 pictures a second, from T - 3
-    for f in sorted(glob.glob(grub + "/film*.ppm"))[26:69]:
+def grubs():                                            # 10 pictures a second, from T - 5
+    for f in sorted(glob.glob(grub + "/film*.ppm"))[6:60]:
         im = Image.open(f).convert("RGB")
         for _ in range(3): yield im
 def ring():                                             # exactly what Plymouth draws: 60 pictures in 2 seconds
@@ -46,12 +46,12 @@ def write(frames, name):
     for im in frames: p.stdin.write(im.tobytes())
     p.stdin.close(); assert p.wait() == 0
 with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(out))) as t:
-    parts = [(card(75, OPEN), "0"), (grubs(), "1"), (ring(), "2"), (card(135, END), "4")]; panel(t)
+    parts = [(card(75, OPEN), "0"), (grubs(), "1"), ((Image.open(f).convert("RGB") for f in scene) if scene else ring(), "2"), (card(135, END), "4")]; panel(t)
     for frames, n in parts: write(frames, f"{t}/{n}.mkv")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", root + "/Wallpapers/tiberius-hud.webm", "-i", t + "/panel.png", "-filter_complex",
                     "[0:v]trim=0:7,setpts=PTS-STARTPTS,crop=1920:1080:0:16[w];[w][1:v]overlay=0:1024,fps=30", "-c:v", "libx264", "-preset", "ultrafast", "-qp", "8", t + "/3.mkv"], check=True)
     # crossfades: each part starts just before the one before it ends
-    length = [2.5, 4.3, 190 / 30, 7, 4.5]; fade = 0.5; fc = "".join(f"[{i}:v]format=yuv420p,settb=AVTB,fps=30[p{i}];" for i in range(5)); last, at = "p0", 0
+    length = [2.5, 5.4, (len(scene) if scene else 190) / 30, 7, 4.5]; fade = 0.5; fc = "".join(f"[{i}:v]format=yuv420p,settb=AVTB,fps=30[p{i}];" for i in range(5)); last, at = "p0", 0
     for i in range(1, 5): at += length[i - 1] - fade; fc += f"[{last}][p{i}]xfade=fade:duration={fade}:offset={at:.3f}[x{i}];"; last = f"x{i}"
     end = at + length[4]; fc += f"[{last}]fade=t=out:st={end - 0.5:.2f}:d=0.5[v]"
     src = sum((["-i", f"{t}/{i}.mkv"] for i in range(5)), [])

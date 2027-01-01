@@ -1,0 +1,137 @@
+// Tiberius start-up animation by Rey Osman, GPL 3 or later. Written by make-tiberius-plymouth.py: places and sizes come from there.
+//PLACES
+// the smallest screen decides the size; Plymouth shows the same middle on every screen
+mw = Window.GetWidth(); mh = Window.GetHeight();
+for (i = 0; i < 6; i++) {
+  ww = Window.GetWidth(i); wh = Window.GetHeight(i);
+  if (ww > 0 && wh > 0) { if (ww < mw) mw = ww; if (wh < mh) mh = wh; }
+}
+S = Math.Min(mw / BASEW, mh / BASEH);
+if (S > 0.99 && S < 1.01) S = 1;
+OX = Math.Int(Window.GetWidth() / 2 - BASEW * S / 2); OY = Math.Int(Window.GetHeight() / 2 - SCENEH * S / 2);
+mode = Plymouth.GetMode();
+kind = 0;
+if (mode == "shutdown") kind = 1;
+if (mode == "reboot") kind = 2;
+if (mode == "updates" || mode == "system-upgrade" || mode == "firmware-upgrade" || mode == "system-reset") kind = 3;
+
+fun Fit(image) {
+  if (S == 1) return image;
+  return image.Scale(Math.Max(1, Math.Int(image.GetWidth() * S + 0.5)), Math.Max(1, Math.Int(image.GetHeight() * S + 0.5)));
+}
+fun Put(image, x, y, z) {
+  local.s = Sprite(image); s.SetPosition(OX + Math.Int(x * S), OY + Math.Int(y * S), z); return s;
+}
+scene = Put(Fit(Image("scene.png")), 0, 0, 1);
+
+parts = 0; byname = [];
+fun Part(name, x, y, w, h, n, per, hold) {
+  local.p = []; local.sheet; local.i; local.at = 0; local.k = 0;
+  p.n = n; p.hold = hold; p.last = -1;
+  for (i = 0; i < n; i++) {
+    if (at == 0) sheet = Image(name + k + ".png");
+    p.pic[i] = Fit(sheet.Crop(0, at * h, w, h));
+    at++; if (at == per) { at = 0; k++; }
+  }
+  p.sprite = Put(p.pic[0], x, y, 10);
+  global.byname[name] = p;
+  if (hold > 0) { global.list[global.parts] = p; global.parts++; }
+}
+//PARTS
+byname["title"].sprite.SetImage(byname["title"].pic[kind]);
+byname["word"].sprite.SetImage(byname["word"].pic[kind]);
+
+// the launch bar
+fillimage = Fit(Image("fill.png")); fillw = fillimage.GetWidth(); fillh = fillimage.GetHeight();
+fill = Put(fillimage.Crop(0, 0, 1, fillh), FILLX, FILLY, 11);
+target = 0; shown = 0; if (kind == 1 || kind == 2) { target = 1; shown = 1; }
+lastw = -1; lastp = -1;
+fun Bar() {
+  if (kind == 1 || kind == 2) { if (global.shown > 0) global.shown = Math.Max(0, shown - 0.004); }
+  else global.shown += (target - shown) * 0.08;
+  local.p = Math.Int(shown * 100 + 0.5); local.w = Math.Int(shown * fillw + 0.5);
+  if (w != lastw) { global.lastw = w; if (w > 0) { fill.SetImage(fillimage.Crop(0, 0, w, fillh)); fill.SetOpacity(1); } else fill.SetOpacity(0); }
+  if (p != lastp) { global.lastp = p; byname["percent"].sprite.SetImage(byname["percent"].pic[p]); }
+}
+Plymouth.SetBootProgressFunction(fun (time, progress) { if (kind == 0) global.target = Math.Clamp(Math.Max(target, progress), 0, 1); });
+Plymouth.SetSystemUpdateFunction(fun (progress) { global.target = Math.Clamp(progress / 100, 0, 1); });
+
+// specks of light, the lights on the rails and the scan line
+teal = Fit(Image("speckt.png")); orange = Fit(Image("specko.png"));
+SPECKS = 30; seed = 7;
+fun Chance() { global.seed = (seed * 7919 + 104729) % 65521; return seed / 65521; }
+for (i = 0; i < SPECKS; i++) {
+  if (i % 3 == 0) speck[i].s = Put(orange, 0, 0, 20); else speck[i].s = Put(teal, 0, 0, 20);
+  speck[i].x = Chance() * BASEW; speck[i].y = (SCENEH - BASEH) / 2 + Chance() * BASEH; speck[i].r = (12 + Chance() * 32) * U; speck[i].a = Chance() * 6.28;
+}
+light = Fit(Image("pulse.png")); half = light.GetWidth() / 2;
+for (i = 0; i < 4; i++) {
+  pulse[i] = Put(light, 0, 0, 21); path[i].len = 0;
+  for (j = 1; j < path[i].n; j++) {
+    dx = path[i][j].x - path[i][j - 1].x; dy = path[i][j].y - path[i][j - 1].y;
+    path[i][j].len = Math.Sqrt(dx * dx + dy * dy); path[i].len += path[i][j].len;
+  }
+}
+scan = Put(Fit(Image("scan.png")), SCANX, SCANY, 22);
+fun Lights() {
+  local.i = (tick % 2) * 15; local.end = i + 15;            // half of the specks each time: they move slowly
+  while (i < end) {
+    local.q = speck[i]; local.a = tick * 0.012 + q.a;
+    q.s.SetX(OX + (q.x + q.r * Math.Sin(a)) * S); q.s.SetY(OY + (q.y + q.r * 0.6 * Math.Cos(a * 2)) * S);
+    i++;
+  }
+  for (i = 0; i < 4; i++) {
+    local.p = path[i]; local.d = ((tick + (i % 2) * 65) % 130) / 130 * p.len; local.j = 1;
+    while (j < p.n - 1 && d > p[j].len) { d -= p[j].len; j++; }
+    local.f = Math.Min(1, d / p[j].len);
+    pulse[i].SetX(OX + (p[j - 1].x + (p[j].x - p[j - 1].x) * f) * S - half); pulse[i].SetY(OY + (p[j - 1].y + (p[j].y - p[j - 1].y) * f) * S - half);
+  }
+  scan.SetY(OY + (SCANY + SCANH * ((tick % 240) / 240)) * S);
+}
+
+tick = 0;
+Plymouth.SetRefreshFunction(fun () {
+  local.i; local.p; local.now;
+  for (i = 0; i < parts; i++) {
+    p = list[i]; now = Math.Int(tick / p.hold) % p.n;
+    if (now != p.last) { p.last = now; p.sprite.SetImage(p.pic[now]); }
+  }
+  Lights(); Bar(); global.tick++;
+});
+
+// password box for encrypted disks, and questions
+fun Dialog() {
+  if (global.dialog) return;
+  global.dialog.box = Sprite(Fit(Image("box.png"))); global.dialog.entry = Sprite(Fit(Image("entry.png"))); global.dialog.lock = Sprite(Fit(Image("lock.png")));
+  global.dialog.caps = Sprite(Fit(Image("capslock.png"))); global.dialog.prompt = Sprite(); global.dialog.answer = Sprite(); global.bullet = Fit(Image("bullet.png"));
+  local.k = S * U; local.x = OX + CX * S - 310 * k; local.y = OY + CY * S - 120 * k;
+  global.boxx = x; global.boxy = y; global.k = k;
+  dialog.box.SetPosition(x, y, 100); dialog.lock.SetPosition(x + 110 * k, y + 130 * k, 101); dialog.entry.SetPosition(x + 156 * k, y + 130 * k, 101); dialog.caps.SetPosition(x + 510 * k, y + 137 * k, 101);
+}
+fun Show(on) {
+  local.i; dialog.box.SetOpacity(on); dialog.entry.SetOpacity(on); dialog.lock.SetOpacity(on); dialog.prompt.SetOpacity(on); dialog.answer.SetOpacity(on);
+  if (on && Plymouth.GetCapslockState()) dialog.caps.SetOpacity(1); else dialog.caps.SetOpacity(0);
+  for (i = 0; dots[i]; i++) dots[i].SetOpacity(0);
+}
+fun Words(sprite, text, x, y, size, middle) {
+  local.im = Image.Text(text, 0.85, 0.965, 0.953, 1, "Sans " + Math.Max(8, Math.Int(size * k)));
+  if (im) { sprite.SetImage(im); if (middle) x -= im.GetWidth() / 2 / k; sprite.SetPosition(boxx + x * k, boxy + y * k, 102); }
+}
+Plymouth.SetDisplayPasswordFunction(fun (prompt, bullets) {
+  local.i; Dialog(); Show(1); dialog.answer.SetOpacity(0); Words(dialog.prompt, prompt, 310, 80, 13, 1);
+  for (i = 0; i < bullets && i < 18; i++) {
+    if (!dots[i]) global.dots[i] = Sprite(bullet);
+    dots[i].SetPosition(boxx + (176 + i * 17) * k, boxy + 146 * k, 102); dots[i].SetOpacity(1);
+  }
+});
+Plymouth.SetDisplayQuestionFunction(fun (prompt, entry) { Dialog(); Show(1); Words(dialog.prompt, prompt, 310, 80, 13, 1); Words(dialog.answer, entry, 176, 141, 12, 0); });
+Plymouth.SetDisplayNormalFunction(fun () { if (global.dialog) Show(0); });
+
+// messages, such as a disk check, under the scene
+message = Sprite();
+Plymouth.SetDisplayMessageFunction(fun (text) {
+  local.im = Image.Text(text, 0.85, 0.965, 0.953, 1, "Sans " + Math.Max(8, Math.Int(12 * S * U)));
+  if (im) { message.SetImage(im); message.SetPosition(Window.GetWidth() / 2 - im.GetWidth() / 2, OY + (CY + 440 * U) * S, 50); message.SetOpacity(1); }
+});
+Plymouth.SetHideMessageFunction(fun (text) { message.SetOpacity(0); });
+Plymouth.SetQuitFunction(fun () { if (kind == 0) { global.target = 1; global.shown = 1; Bar(); } });
