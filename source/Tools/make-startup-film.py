@@ -12,8 +12,11 @@ def back():
     a, b = np.array([0x0b, 0x1f, 0x28]), np.array([3, 8, 0xc])
     g = (a + (b - a) * np.linspace(0, 1, H)[:, None]).round().astype("uint8"); return Image.fromarray(np.repeat(g[:, None, :], W, 1)).convert("RGBA")
 def rings(): return [Image.open(f"{T}/throbber-{i + 1:04d}.png").convert("RGBA") for i in range(60)]
+def clean(f): return max(Image.open(f).convert("RGB").crop((1000, 350, 1800, 700)).resize((1, 1), Image.BOX).getpixel((0, 0))) > 15
+menu = [f for f in sorted(glob.glob(grub + "/film*.ppm"))[6:] if clean(f)]
 def grubs():                                            # 10 pictures a second, from T - 5
-    for f in sorted(glob.glob(grub + "/film*.ppm"))[6:60]:
+    # stop before GRUB empties the menu panel (black box with boot text), then hold the last clean picture
+    for f in menu + menu[-1:] * 5:
         im = Image.open(f).convert("RGB")
         for _ in range(3): yield im
 def ring():                                             # exactly what Plymouth draws: 60 pictures in 2 seconds
@@ -51,7 +54,7 @@ with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(out))) as t
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", root + "/Wallpapers/tiberius-hud.webm", "-i", t + "/panel.png", "-filter_complex",
                     "[0:v]trim=0:7,setpts=PTS-STARTPTS,crop=1920:1080:0:16[w];[w][1:v]overlay=0:1024,fps=30", "-c:v", "libx264", "-preset", "ultrafast", "-qp", "8", t + "/3.mkv"], check=True)
     # crossfades: each part starts just before the one before it ends
-    length = [2.5, 5.4, (len(scene) if scene else 190) / 30, 7, 4.5]; fade = 0.5; fc = "".join(f"[{i}:v]format=yuv420p,settb=AVTB,fps=30[p{i}];" for i in range(5)); last, at = "p0", 0
+    length = [2.5, (len(menu) + 5) / 10, (len(scene) if scene else 190) / 30, 7, 4.5]; fade = 0.5; fc = "".join(f"[{i}:v]format=yuv420p,settb=AVTB,fps=30[p{i}];" for i in range(5)); last, at = "p0", 0
     for i in range(1, 5): at += length[i - 1] - fade; fc += f"[{last}][p{i}]xfade=fade:duration={fade}:offset={at:.3f}[x{i}];"; last = f"x{i}"
     end = at + length[4]; fc += f"[{last}]fade=t=out:st={end - 0.5:.2f}:d=0.5[v]"
     src = sum((["-i", f"{t}/{i}.mkv"] for i in range(5)), [])
