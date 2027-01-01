@@ -50,9 +50,6 @@ pack("Tiberius-konsole", W("konsole"))
 subprocess.run([sys.executable, os.path.join(here, "make-tiberius-sddm.py"), W("sddm", "Tiberius"),   # SDDM login theme
                 os.path.join(out, "Tiberius-icons.tar.gz")], check=True, stdout=subprocess.DEVNULL)
 pack("Tiberius-sddm", W("sddm/Tiberius"))
-# Firefox / Thunderbird themes: uploaded to addons.mozilla.org / addons.thunderbird.net, not the KDE Store
-subprocess.run([sys.executable, os.path.join(here, "make-tiberius-mozilla.py"), os.path.join(root, "Release", "mozilla")],
-               check=True, stdout=subprocess.DEVNULL)
 for w in ("clock", "keyboard", "astro"):
     src = os.path.join(root, "Widgets", "org.tiberius." + w)
     write(os.path.join(src, "contents/fonts/OFL.txt"), OFL)

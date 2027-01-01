@@ -94,6 +94,8 @@ def main(dst, sddm_png=None):
         "colors": (colors_panel(), "COLOURS", "DARK COLOUR SCHEME IN TEAL AND ORANGE"),
         "wallpaper": (Image.open(os.path.join(root, "Wallpapers/tiberius-hud.png")), "HUD WALLPAPER",
                       "MOVING VIDEO + STILL PICTURE"),
+        "grub": (P("16-grub.png"), "GRUB", "START-UP MENU  ·  LIVE COUNTDOWN  ·  FULL HD TO 4K"),
+        "plymouth": (P("17-plymouth.png"), "START-UP ANIMATION", "PLYMOUTH  ·  TURNING RING  ·  PASSWORD SCREEN"),
         "sddm": (Image.open(sddm_png) if sddm_png else P("10-sddm-login.png"), "SDDM LOGIN",
                  "PROFILE PICTURE  ·  4 COLOUR SETS"),
     }
@@ -102,6 +104,10 @@ def main(dst, sddm_png=None):
         logo_item = item.crop((0, 0, item.height, item.height)) if key == "clock" else item   # clock logo: the ring
         if key == "astro":
             logo_item = item.crop((0, 64, 292, 356))                                           # astro logo: the map
+        if key == "grub":
+            logo_item = item.crop((190, 285, 770, 865))                                        # grub logo: the ring
+        if key == "plymouth":
+            logo_item = item.crop((670, 310, 1250, 890))                                       # animation logo: the ring
         card(logo_item, title, sub, 1024, 1024, os.path.join(dst, key + "-logo.png"), crop=key not in ("colors", "plasma-style"))
     # main page (Tiberius global theme): a SQUARE first picture. KDE's Get New dialog (KNewStuff 6.33) puts wide pictures
     # at the top of a square box with a centred white backing, which shows as a white band under them.

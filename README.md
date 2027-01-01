@@ -27,6 +27,7 @@ There is a short [video](media/tiberius-desktop.mp4) too, to see the wallpaper m
 - Lock screen with the Tiberius picture
 - Login screen: the moving HUD on Plasma Login Manager, or a Tiberius SDDM theme on other distros (optional, see below)
 - Konsole colour scheme: teal and orange terminal with an orange cursor
+- Start-up menu (GRUB) with a live countdown, and a start-up animation (Plymouth): two separate downloads (see below)
 
 ![Start menu](media/tiberius-1-start-menu.png)
 
@@ -43,6 +44,31 @@ are in the sky where you live, which ones you can see right now and when they ne
 sunset, how much of the Moon is lit and the next full or new moon. The map shows which way each planet is from
 the Sun. Everything is worked out on your computer, no internet needed. Add it from **Add or Manage Widgets**
 (search "Tiberius"), then right-click > Configure to set your town's latitude and longitude.
+
+### Start-up menu and start-up animation
+
+![Start-up menu](media/startup-menu.png)
+
+![Start-up animation](media/startup-animation.png)
+
+See both in a short [film](media/tiberius-start.mp4). They are separate downloads and work with any desktop, not only Plasma.
+
+**Start-up menu (GRUB 2):** a HUD ring counts down the seconds and a launch bar fills. Full HD, 1440p and 4K; the
+installer picks the size. Download [Tiberius-grub.tar.gz](https://github.com/reynsys/Tiberius/releases/latest/download/Tiberius-grub.tar.gz),
+then open a terminal where you saved it:
+
+    tar xzf Tiberius-grub.tar.gz
+    sudo bash Tiberius-grub/install.sh
+
+**Start-up animation (Plymouth):** the ring turns while Linux loads, and the disk password box matches. Download
+[Tiberius-plymouth.tar.gz](https://github.com/reynsys/Tiberius/releases/latest/download/Tiberius-plymouth.tar.gz), then:
+
+    tar xzf Tiberius-plymouth.tar.gz
+    sudo bash Tiberius-plymouth/install.sh
+
+Both ask before they change anything and remember your old settings. To take one out, run the same `install.sh` line
+with `--uninstall` at the end. Both are used on Fedora. The installers also know Debian, Ubuntu, Arch and openSUSE, but
+nobody has tried them there yet, so tell me how it goes. Not for systemd-boot, rEFInd, Silverblue, Kinoite or Bazzite.
 
 ### Cursors
 
@@ -116,6 +142,8 @@ Click **Watch > Custom > Releases** at the top of this page to get an email when
 
 ### Changes
 
+- **January 2027** Two new separate downloads: the Tiberius start-up menu (GRUB) and start-up animation (Plymouth).
+  The theme itself is still 1.8.
 - **1.8** New desktop widget: Tiberius Astrometrics (Sun, Moon and planets: distance, light time, height in the
   sky, what you can see now, next rise and set, sunrise and sunset, moon phase, solar system map). New HUD weather
   icons for the weather widget: the same sun, moon, cloud, rain and snow pictures you know, in Tiberius colours
